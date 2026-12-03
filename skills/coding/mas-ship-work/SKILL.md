@@ -1,6 +1,6 @@
 ---
-name: ship-work
-description: 开发收尾：把当前分支提交、验证、推送，创建 GitLab MR 或 GitHub PR，CI 通过后合并，并按项目规范处理关联 issue。用户说 ship、收尾、交付这次开发、提交并发 MR/PR、合并这个分支时使用；目标是把现有分支走到合并就用，不必说出 skill 名。只做收尾，不负责从主干切新分支。
+name: mas-ship-work
+description: 开发收尾：把当前分支提交、验证、推送，创建 GitLab MR 或 GitHub PR，CI 通过后合并，并按项目规范处理关联 issue。用户说 mas-ship-work、ship、收尾、交付这次开发、提交并发 MR/PR、合并这个分支时使用；目标是把现有分支走到合并就用，不必说出 skill 名。只做收尾，不负责从主干切新分支。
 metadata:
   domain: coding
   requires: [git, gh 或 glab]

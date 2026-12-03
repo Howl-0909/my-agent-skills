@@ -8,7 +8,7 @@
 
 | Skill | 说明 | 状态 |
 |---|---|---|
-| [ship-work](ship-work/SKILL.md) | 开发收尾交付：提交、验证、推送、创建 MR/PR、合并、按类型处理关联 issue | 可用 |
+| [mas-ship-work](mas-ship-work/SKILL.md) | 开发收尾交付：提交、验证、推送、创建 MR/PR、合并、按类型处理关联 issue | 可用 |
 
 含内部信息的 skill（例如依赖公司内网系统的同步工具）不进入公开仓库；需要本地维护时放到仓库根目录的 `local-skills/`（已 gitignore）或单独的私有仓库。
 

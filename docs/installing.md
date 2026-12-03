@@ -8,7 +8,7 @@
 | `project` | 当前项目的 skill 目录 | 项目专属流程、团队约定 |
 | `shared` | `~/.agents/skills` | 多 agent 共享一份，再由各工具链接 |
 
-`project` scope 必须在目标项目根目录执行，安装到该项目下的 agent 目录。
+`project` scope 必须在目标项目根目录执行，或用 `--project-root` 指定项目根目录。
 
 ## Agent 路径
 
@@ -21,75 +21,86 @@
 | WorkBuddy | `~/.workbuddy/skills` | `.workbuddy/skills` | `~/.workbuddy` |
 | 共享目录 | `~/.agents/skills` | `.agents/skills` | `~/.agents` |
 
-这张表的数据源是 [`config/agents.yaml`](../config/agents.yaml)。项目级路径按各工具约定配置；首次安装时应先校验目标目录是否被工具识别，尤其是 CommandCode、WorkBuddy 这类更新较快的工具。
+这张表的数据源是 [`config/agents.yaml`](../config/agents.yaml)。脚本只从这里读路径，不在代码里硬编码。首次安装到 CommandCode、WorkBuddy 这类更新较快的工具时，先确认目标目录确实被该工具识别。
 
-## 手动安装（`install-skill` 实现前）
+## CLI
 
-### Local skill（symlink）
-
-```sh
-# 全局安装到 Claude Code
-ln -sfn /path/to/my-agent-skills/skills/coding/<name> ~/.claude/skills/<name>
-
-# 项目级安装
-ln -sfn /path/to/my-agent-skills/skills/coding/<name> .claude/skills/<name>
-```
-
-其他 agent 把目标目录换成上表中的路径。
-
-### Upstream skill
-
-按 `upstream/<domain>/<name>/UPSTREAM.md` 的说明，优先从原始仓库获取：
+入口：`skills/meta/mas-install-skill/scripts/install_skill.py`。
 
 ```sh
-# 示例：archify
-git clone --depth 1 https://github.com/tt-a1i/archify.git ~/.cache/my-agent-skills/archify
-ln -sfn ~/.cache/my-agent-skills/archify/archify ~/.claude/skills/archify
-```
-
-bundle 类上游（例如 mattpocock-skills）按单个 skill 目录安装，避免整包覆盖本地定制。
-
-### copy 模式
-
-某些 App 会缓存或索引 skill，symlink 不生效时改用复制：
-
-```sh
-cp -R /path/to/my-agent-skills/skills/coding/<name> ~/.claude/skills/<name>
-```
-
-复制后需要手动重新复制才能更新。
-
-## 未来：`install-skill` CLI
-
-```sh
-install-skill --list
-install-skill <skill> --agent <agent> --scope user|project|shared
-install-skill <skill> --agent all --scope user
-install-skill <skill> --update
-install-skill <skill> --uninstall
-install-skill <skill> --dry-run
+python3 skills/meta/mas-install-skill/scripts/install_skill.py detect [--json]
+python3 skills/meta/mas-install-skill/scripts/install_skill.py list [--json]
+python3 skills/meta/mas-install-skill/scripts/install_skill.py install <skill...> \
+  --agent all|claude-code,codex --scope user|project|shared \
+  [--method symlink|copy] [--project-root .] [--upstream-method official|git] \
+  [--member NAME] [--ask-secrets] [--dry-run] [--force]
+python3 skills/meta/mas-install-skill/scripts/install_skill.py secrets <skill> \
+  [--check|--json] [--file PATH] [--ask] [--member NAME]
+python3 skills/meta/mas-install-skill/scripts/install_skill.py status [--json]
+python3 skills/meta/mas-install-skill/scripts/install_skill.py uninstall <skill...> [--agent ...] [--yes]
+python3 skills/meta/mas-install-skill/scripts/install_skill.py update [<skill...>]
 ```
 
 行为约定：
 
-1. 在 `skills/` 和 `upstream/` 中解析 skill。
-2. 读取 `config/agents.yaml`，确认 agent、目标目录和安装方式。
-3. 校验目标工具是否安装（`detect` 路径存在）。
-4. local skill：从本仓库 symlink 或 copy。
-5. upstream skill：优先从 `upstream.repo` 获取 `upstream.subpath`，按 `ref` 检出；核对 `license` 和版本；取不到上游时才回退到官方安装方式。
-6. 安装前打印目标路径和将要执行的动作；`--dry-run` 只打印。
-7. 不静默覆盖已有目录；冲突时要求显式 `--force`。
-8. 记录安装状态（skill、agent、scope、来源、版本、时间），供 `--update` / `--uninstall` 使用。
-9. `--uninstall` 只删除安装到 agent 目录的链接/副本，不删除仓库中的源。
+1. `detect` 读取 `config/agents.yaml`，用 `detect` 路径判断 agent 是否已安装。
+2. `install` 解析 `skills/`、`local-skills/`、`upstream/` 中的 skill；同名重复时报错。
+3. 默认 `symlink`，目标指向仓库源（local）或上游缓存（upstream）。`--method copy` 用于会索引/缓存 skill 的 App。
+4. 目标已存在时不覆盖；`--force` 先备份为 `<name>.bak-<时间>`。
+5. 每次安装写入 `~/.config/my-agent-skills/installed.json`，`status` 用它判断软链是否漂移。
+6. `uninstall` 只删安装目标，不删仓库源；非交互环境必须 `--yes`。
+7. `update`：symlink 自动跟随仓库，只检查；copy 重新复制；upstream 重新拉取。
+
+## 密钥
+
+skill 用 `.env.example` 声明需要的变量，只写键、不写值：
+
+```sh
+# skill 目录/.env.example
+DEMO_TOKEN=
+DB_PASSWORD=
+```
+
+安装前：
+
+```sh
+python3 skills/meta/mas-install-skill/scripts/install_skill.py secrets <skill> --check --json
+```
+
+缺失的键由用户在终端输入：
+
+```sh
+python3 skills/meta/mas-install-skill/scripts/install_skill.py secrets <skill> --ask
+```
+
+值写入 `~/.config/my-agent-skills/secrets/<skill>.env`（目录 0700、文件 0600），不进入仓库，也不写进 symlink 指向的 skill 目录。skill 运行时这样加载：
+
+```sh
+set -a
+. "${MY_AGENT_SKILLS_SECRETS_DIR:-$HOME/.config/my-agent-skills/secrets}/<skill>.env"
+set +a
+```
+
+可用 `MY_AGENT_SKILLS_SECRETS_DIR` 覆盖密钥目录，`MY_AGENT_SKILLS_STATE_DIR` 覆盖状态目录。
+
+## 上游 skill
+
+`upstream/<domain>/<name>/UPSTREAM.md` 描述上游仓库、子目录、ref 和许可证。
+
+- `install.preferred: official`：脚本只打印官方安装方式，不自动执行 `npx`/安装器。用户同意后才用 `--upstream-method git`。
+- git 方式：clone 到 `~/.cache/my-agent-skills/upstream/<name>`，按 `ref` checkout，再 symlink 子目录。
+- bundle：用 `--member` 选成员，不整包覆盖。
+- 不要把上游源码复制进本仓库。
 
 ## 更新
 
-- **local skill**：`git pull` 后重新链接；symlink 模式无需重装，copy 模式需要重新复制。
-- **upstream skill**：重新从上游拉取；如果目标目录有本地修改，先提示而不是直接覆盖。
-- 更新前先看 `UPSTREAM.md` 的 `last_seen_version` / `checked_at`，再确认上游当前版本。
+- **local skill**：`git pull` 后 symlink 自动生效；copy 模式重新执行 `install --method copy --force` 或 `update`。
+- **upstream skill**：`update <skill>` 重新 fetch；目标目录有本地修改时先确认再覆盖。
+- 更新前看 `UPSTREAM.md` 的 `last_seen_version` / `checked_at`，再确认上游当前版本。
 
 ## 注意
 
 - WorkBuddy 会缓存 skill 列表，安装后可能需要刷新或重启。
-- OpenCode 本机同时存在 `~/.opencode/skills` 和 `~/.config/opencode/skills`；优先使用后者，前者作为备选。
+- Codex 插件与部分 App 的 skill 索引有缓存，必要时重启。
+- OpenCode 本机同时存在 `~/.opencode/skills` 和 `~/.config/opencode/skills`；配置里优先后者。
 - 本项目当前以 macOS 为主；Windows 的 symlink 权限问题不在本期范围。

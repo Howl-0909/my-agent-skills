@@ -15,6 +15,10 @@ __pycache__/
 # 密钥与本地配置
 .env
 .env.*
+# 占位模板要提交（只有键，没有值）
+!.env.example
+!.env.sample
+!.env.template
 .zentao.env
 
 # 备份

@@ -20,6 +20,7 @@
 ```text
 skills/<domain>/<name>/
 ├── SKILL.md              # 必需
+├── .env.example          # 可选：声明需要的环境变量，只写键不写值
 ├── references/           # 可选：详细参考资料
 ├── scripts/              # 可选：可执行脚本
 ├── assets/               # 可选：模板、图片等
@@ -30,6 +31,7 @@ upstream/<domain>/<name>/
 ```
 
 - 目录名使用 kebab-case，并与 `SKILL.md` 的 `name` 一致。
+- 自维护的个人 skill 统一使用 `mas-` 前缀（`skills/` 与 `local-skills/` 都适用），例如 `mas-ship-work`、`mas-collect-skill`。新增个人 skill 必须带此前缀，便于在 agent 工具中识别；`upstream/` 保持上游原名，不改前缀。
 - 领域目录：`coding`、`documents`、`video`、`meta`。
 - 不属于任何现有领域时，先和用户确认，再新增领域目录。
 
@@ -50,11 +52,27 @@ metadata:
 操作说明、硬性规则、脚本入口、验证方式。
 ```
 
-- `name`：kebab-case，与目录名一致。
+- `name`：kebab-case，与目录名一致；个人 skill 必须带 `mas-` 前缀。
 - `description`：写清触发场景和关键词，避免“通用助手”这类无法判断的描述。
 - `metadata.requires`：运行依赖，供安装时做 preflight。
 - `metadata.targets`：已确认兼容的 agent；省略表示全部适用。
 - 正文优先写“怎么做”和“不要做什么”，不要把大段参考资料塞进来，放到 `references/`。
+
+### 3.1 密钥声明
+
+skill 需要 token、密码等配置时，在 skill 目录放 `.env.example`：只写键和注释，不写真实值。
+
+```sh
+# .env.example
+ZENTAO_TOKEN=
+ZENTAO_BASE_URL=
+```
+
+- `.env.example` 要提交；`.env` 已被 `.gitignore` 忽略。
+- 运行时从仓库外的密钥库加载：
+  `set -a; . "${MY_AGENT_SKILLS_SECRETS_DIR:-$HOME/.config/my-agent-skills/secrets}/<skill>.env"; set +a`
+- `mas-install-skill secrets <skill> --check` 据此提示缺失的键；值写到 `~/.config/my-agent-skills/secrets/`，不进入仓库。
+- 不要把真实值写进 `SKILL.md`、脚本默认值或 `UPSTREAM.md`。
 
 ## 4. `UPSTREAM.md` 规范
 
@@ -97,7 +115,7 @@ targets: [claude-code, codex, opencode, commandcode, workbuddy]
 ## 5. Bundle
 
 - 使用 `kind: upstream-bundle`，`upstream.subpath` 指向 bundle 根目录。
-- 在正文列出分类和包含的 skill，供 `install-skill` 做整包或单个安装。
+- 在正文列出分类和包含的 skill，供 `mas-install-skill` 做整包或单个安装。
 - 不要把 bundle 拆成多个指针，除非其中某个 skill 需要独立的版本、许可证或安装方式。
 
 ## 6. 公开仓库安全
@@ -125,8 +143,9 @@ targets: [claude-code, codex, opencode, commandcode, workbuddy]
 
 ## 8. 验证清单
 
-- [ ] 目录名 kebab-case，`name` 与目录名一致
+- [ ] 目录名 kebab-case，`name` 与目录名一致；个人 skill 带 `mas-` 前缀，upstream 保持上游原名
 - [ ] local skill 有合法 `SKILL.md`；upstream 目录只有 `UPSTREAM.md`
+- [ ] `.env.example` 只有键，没有值
 - [ ] 没有敏感信息
 - [ ] `UPSTREAM.md` 字段完整
 - [ ] `README.md` 索引已更新

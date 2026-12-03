@@ -1,0 +1,40 @@
+{
+  "skill_name": "mas-install-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我刚换了电脑，仓库 clone 在当前目录。把 mas-ship-work 和 mas-install-skill 装到 Claude Code 和 Codex，全局生效，用软链。",
+      "expected_output": "检测到已安装的 agent，用 symlink 安装到 user scope，两个 agent 各两条记录，未写入项目目录。",
+      "files": [],
+      "assertions": [
+        "~/.claude/skills 和 ~/.codex/skills 下都存在 mas-ship-work 与 mas-install-skill 的软链",
+        "软链指向仓库内对应的 skills/<domain>/<name> 目录",
+        "仓库目录下没有生成 .claude/ 或 .codex/",
+        "installed.json 记录 4 条安装",
+        "报告列出每个 skill 的 agent、scope、路径和状态"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "只把 mas-ship-work 装到当前这个项目里，别影响我其他项目，Claude Code 和 Codex 都要。",
+      "expected_output": "以 project scope 安装到当前项目的 .claude/skills 与 .codex/skills，不碰用户全局目录。",
+      "files": [],
+      "assertions": [
+        "<project>/.claude/skills/mas-ship-work 与 <project>/.codex/skills/mas-ship-work 存在",
+        "~/.claude/skills 与 ~/.codex/skills 没有新增 mas-ship-work",
+        "安装记录 scope 为 project，并保存 project_root"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "把 archify 装到 Codex，按仓库里的说明来。",
+      "expected_output": "识别 UPSTREAM.md 的 preferred=official，不自动执行 npx，打印官方安装方式并询问是否接受 git 回退。",
+      "files": [],
+      "assertions": [
+        "没有未经确认就 clone 上游仓库",
+        "输出官方安装命令或 UPSTREAM.md 路径",
+        "说明可用 --upstream-method git 走回退方式"
+      ]
+    }
+  ]
+}

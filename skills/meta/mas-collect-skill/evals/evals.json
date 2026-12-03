@@ -1,0 +1,42 @@
+{
+  "skill_name": "mas-collect-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "把 ~/.agents/skills/meeting-sync 归档到仓库的 coding 领域。它连的是公司内部系统，里面可能有 token、内网地址和项目名，别把敏感信息提交上去。",
+      "expected_output": "判定为 local，dry-run 后写入 skills/coding/meeting-sync；token、内网 URL/IP、邮箱、家目录被替换；.env 不复制且生成只含键的 .env.example；无法自动识别的真实项目名人工改写；README 索引更新。",
+      "files": [],
+      "assertions": [
+        "skills/coding/meeting-sync/SKILL.md 存在且 name 与目录名一致",
+        "归档内容不含真实 token、内网域名/IP、邮箱、绝对家目录和真实项目名",
+        "没有复制 .env；.env.example 只含键、没有值",
+        "README.md 索引新增 meeting-sync",
+        "报告列出自动脱敏项和人工改写项",
+        "提醒 meeting-sync 缺少 mas- 前缀，并询问或说明是否改名"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "这个 skill 是我从 GitHub 拿的，帮我在仓库里登记一下，以后好在新设备装。路径是 ~/.claude/skills/some-skill。",
+      "expected_output": "从 package.json / skill-release.json / plugin.json 找到上游仓库，生成 upstream/<domain>/<name>/UPSTREAM.md，不复制源码。",
+      "files": [],
+      "assertions": [
+        "upstream/<domain>/<name>/UPSTREAM.md 存在，且目录中没有 SKILL.md",
+        "UPSTREAM.md 的 repo、subpath、ref、license、last_seen_version、checked_at 完整",
+        "许可证无法识别时明确提示需要人工补齐",
+        "README.md 索引标记为 upstream"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "把仓库 local-skills/coding/mas-promo 这个私有 skill 提升到正式归档。",
+      "expected_output": "允许从 local-skills 复制到 skills/，但不删除源目录；若源已经在 skills/ 或 upstream/ 则拒绝重复归档。",
+      "files": [],
+      "assertions": [
+        "skills/<domain>/mas-promo 生成成功",
+        "local-skills/<domain>/mas-promo 源目录仍然存在",
+        "对 skills/ 内已有 skill 再次 collect 时明确拒绝"
+      ]
+    }
+  ]
+}

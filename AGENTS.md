@@ -44,8 +44,9 @@
 4. **不要提交敏感信息**：密钥、token、cookie、内网域名、真实项目/任务/客户名、个人账号。提交前至少人工检查 `git diff --cached`，并跑一次敏感词扫描。
 5. **不要擅自 push**：完成修改后报告变更，等用户确认再提交/推送。
 6. **新增领域**：在 `skills/` 和 `upstream/` 下同时建同名目录，并放一个 `README.md` 说明收录范围。
-7. **两个 meta skill**：`skills/meta/collect-skill` 与 `skills/meta/install-skill` 在实现前只保留 `README.md`，不要创建 `SKILL.md`，避免被 agent 提前识别。
-8. **索引同步**：新增、删除、改名 skill 后更新 `README.md` 的 Skill 索引。
+7. **两个 meta skill 已实现**：`skills/meta/mas-collect-skill` 与 `skills/meta/mas-install-skill` 各自包含 `SKILL.md`、`README.md` 和 `scripts/`。修改行为时同步更新 `SKILL.md`、脚本帮助和 `docs/`，不要只改其中一处。
+8. **索引同步**：新增、删除、改名 skill 后更新根 `README.md` 与对应领域 `README.md` 的 Skill 索引。
+9. **命名前缀**：`skills/` 与 `local-skills/` 下自维护的个人 skill 统一使用 `mas-` 前缀，目录名与 `SKILL.md` 的 `name` 一致（例如 `mas-ship-work`）。未来新增的个人 skill 一律加这个前缀，便于在 agent 工具中识别和引用；`upstream/` 指针保持上游原名，不改前缀。
 
 ## 目录约定
 
