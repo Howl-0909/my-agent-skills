@@ -44,6 +44,7 @@
 |---|---|---|---|---|
 | archify | coding | upstream | [tt-a1i/archify](https://github.com/tt-a1i/archify) | 从上游安装 |
 | mattpocock-skills | coding | upstream bundle | [mattpocock/skills](https://github.com/mattpocock/skills) | 从上游安装 |
+| ship-work | coding | local | 本仓库 | 可用 |
 | collect-skill | meta | local（计划） | 本仓库 | 未实现 |
 | install-skill | meta | local（计划） | 本仓库 | 未实现 |
 
