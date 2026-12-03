@@ -44,10 +44,10 @@
 |---|---|---|---|---|
 | archify | coding | upstream | [tt-a1i/archify](https://github.com/tt-a1i/archify) | 从上游安装 |
 | mattpocock-skills | coding | upstream bundle | [mattpocock/skills](https://github.com/mattpocock/skills) | 从上游安装 |
+| mas-idea-to-issues | coding | local | 本仓库 | 可用 |
 | mas-ship-work | coding | local | 本仓库 | 可用 |
 | mas-collect-skill | meta | local | 本仓库 | 可用 |
 | mas-install-skill | meta | local | 本仓库 | 可用 |
-| mas-idea-to-issues | coding | local | 本仓库 | 可用 |
 
 > 含内部信息的 skill 不进入公开仓库。需要和公开 skill 一起维护时，放在仓库根目录的 `local-skills/`（已 gitignore）或单独的私有仓库。
 
@@ -79,9 +79,12 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py install mas-ship-
 ```sh
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py scan
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --domain coding --apply
+
+# 手动改动 skill 后，重建 README 索引
+python3 skills/meta/mas-collect-skill/scripts/collect_skill.py sync-readme
 ```
 
-默认 dry-run，写入前会先做脱敏并列出命中项；`--apply` 验证通过后默认提交并推送。完整说明见 [`skills/meta/mas-collect-skill/SKILL.md`](skills/meta/mas-collect-skill/SKILL.md)。
+默认 dry-run，写入前会先做脱敏并列出命中项；`--apply` 会重建根 / 领域 README 索引，并默认提交和推送。完整说明见 [`skills/meta/mas-collect-skill/SKILL.md`](skills/meta/mas-collect-skill/SKILL.md)。
 
 各 agent 的目录和 scope 定义见 [`docs/installing.md`](docs/installing.md) 与 [`config/agents.yaml`](config/agents.yaml)。
 
@@ -108,7 +111,7 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --
 - 自维护的个人 skill 统一使用 `mas-` 前缀，目录名与 `SKILL.md` 的 `name` 一致，例如 `mas-ship-work`；未来新增的个人 skill 一律带此前缀。`upstream/` 保持上游原名。
 - 本地 skill 必须有 `SKILL.md`，frontmatter 至少包含 `name`、`description`。
 - 上游 skill 的 `UPSTREAM.md` 必须记录 `repo`、`subpath`、`ref`、`license`、`last_seen_version`。
-- 新增或删除 skill 后同步更新本文件与对应领域 `README.md` 的 Skill 索引。
+- 新增、删除、改名 skill 后用 `mas-collect-skill sync-readme` 重建本文件与领域 `README.md` 的 Skill 索引；`collect --apply` 会自动执行。
 - 提交前扫描敏感信息；不要提交 `.env`、`.zentao.env`、真实项目文件和评测产物。
 
 ## License

@@ -517,68 +517,120 @@ mas-install-skill {name} --agent <agent> --scope user --upstream-method git
 """
 
 
-def upsert_index_row(text: str, name: str, row: str) -> str | None:
-    """在 “## Skill 索引” 表格中插入或替换一行。"""
+DOMAIN_ORDER = ["coding", "documents", "video", "meta"]
+ROOT_HEADER = ["| Skill | 领域 | 类型 | 上游 / 来源 | 状态 |", "|---|---|---|---|---|"]
+DOMAIN_HEADER = ["| Skill | 说明 | 状态 |", "|---|---|---|"]
+
+
+def md_cell(text: str, limit: int = 100) -> str:
+    text = re.sub(r"\s+", " ", str(text or "")).replace("|", "\\|").strip()
+    # 领域索引只保留“做什么”，去掉后面的触发词说明
+    text = re.split(r"。\s*(?:用户说|当用户|即使用户)", text, maxsplit=1)[0]
+    return text[:limit - 3] + "..." if len(text) > limit else text
+
+
+def index_entries(repo: Path) -> list[dict]:
+    """从仓库实际内容读取索引条目；local-skills 不进入公开 README。"""
+    entries = []
+    for path in sorted((repo / "skills").glob("*/*/SKILL.md")):
+        fm = frontmatter(path)
+        entries.append({
+            "name": path.parent.name, "domain": path.parent.parent.name, "kind": "local",
+            "description": str(fm.get("description") or ""), "repo_url": "",
+        })
+    for path in sorted((repo / "upstream").glob("*/*/UPSTREAM.md")):
+        fm = frontmatter(path)
+        upstream = fm.get("upstream") if isinstance(fm.get("upstream"), dict) else {}
+        entries.append({
+            "name": path.parent.name, "domain": path.parent.parent.name,
+            "kind": str(fm.get("kind") or "upstream"),
+            "description": str(fm.get("description") or ""),
+            "repo_url": str(upstream.get("repo") or ""),
+        })
+
+    def order(entry: dict) -> tuple:
+        domain = (DOMAIN_ORDER.index(entry["domain"])
+                  if entry["domain"] in DOMAIN_ORDER else len(DOMAIN_ORDER))
+        kind = 0 if entry["kind"].startswith("upstream") else 1
+        return domain, kind, entry["name"].lower()
+
+    return sorted(entries, key=order)
+
+
+def root_row(entry: dict) -> str:
+    if entry["kind"].startswith("upstream"):
+        url = entry["repo_url"]
+        label = re.sub(r"^https?://(github\.com/)?", "", url).removesuffix(".git")
+        link = f"[{label}]({url})" if url else "见 UPSTREAM.md"
+        kind = "upstream bundle" if entry["kind"] == "upstream-bundle" else "upstream"
+        return f"| {entry['name']} | {entry['domain']} | {kind} | {link} | 从上游安装 |"
+    return f"| {entry['name']} | {entry['domain']} | local | 本仓库 | 可用 |"
+
+
+def domain_row(entry: dict) -> str:
+    filename = "UPSTREAM.md" if entry["kind"].startswith("upstream") else "SKILL.md"
+    status = "从上游安装" if entry["kind"].startswith("upstream") else "可用"
+    return (f"| [{entry['name']}]({entry['name']}/{filename}) | "
+            f"{md_cell(entry['description'])} | {status} |")
+
+
+def rebuild_table(text: str, header: list[str], rows: list[str],
+                  marker: str = "## Skill 索引") -> str:
+    """整段重建索引表；保留表格前后的说明文字和章节。"""
     lines = text.splitlines()
-    marker = "## Skill 索引"
-    try:
-        start = lines.index(marker)
-    except ValueError:
-        return None
-    end = len(lines)
-    for i in range(start + 1, len(lines)):
-        if lines[i].startswith("## ") or (lines[i].strip() == "" and i > start + 2):
-            end = i
-            break
-    existing = None
-    for i in range(start, end):
-        if re.match(rf"^\|\s*\[?{re.escape(name)}\]?[\]\s(|]", lines[i]):
-            existing = i
-            break
-    if existing is not None:
-        lines[existing] = row
-    else:
-        insert_at = end
-        while insert_at > start and lines[insert_at - 1].strip() == "":
-            insert_at -= 1
-        lines.insert(insert_at, row)
-    return "\n".join(lines) + "\n"
+    if marker not in lines:
+        body = text.rstrip()
+        prefix = body + "\n\n" if body else ""
+        return prefix + marker + "\n\n" + "\n".join(header + rows) + "\n"
+    start = lines.index(marker)
+    cursor = start + 1
+    while cursor < len(lines) and lines[cursor].strip() == "":
+        cursor += 1
+    while cursor < len(lines) and lines[cursor].lstrip().startswith("|"):
+        cursor += 1
+    rest = lines[cursor:]
+    new_lines = lines[:start + 1] + [""] + header + rows
+    if rest:
+        if rest[0].strip() != "":
+            new_lines.append("")
+        new_lines += rest
+    return "\n".join(new_lines).rstrip() + "\n"
 
 
-def update_index(repo: Path, name: str, domain: str, kind: str, repo_url: str) -> str | None:
-    index = repo / "README.md"
-    if not index.is_file():
-        return None
-    if kind == "upstream":
-        repo_link = f"[{repo_url.replace('https://github.com/', '')}]({repo_url})"
-        row = f"| {name} | {domain} | upstream | {repo_link} | 从上游安装 |"
-    else:
-        row = f"| {name} | {domain} | local | 本仓库 | 可用 |"
-    new_text = upsert_index_row(index.read_text(encoding="utf-8"), name, row)
-    if new_text is None:
-        return None
-    index.write_text(new_text, encoding="utf-8")
-    return row
+def sync_readme(repo: Path, check: bool = False) -> list[str]:
+    """按仓库实际内容重建根 README 与领域 README 的索引，返回变更文件。"""
+    entries = index_entries(repo)
+    targets: list[tuple[Path, str]] = []
+    root = repo / "README.md"
+    if root.is_file():
+        targets.append((root, rebuild_table(root.read_text(encoding="utf-8"),
+                                            ROOT_HEADER,
+                                            [root_row(e) for e in entries])))
 
+    for domain in sorted({p.parent.name for p in (repo / "skills").glob("*")
+                          if p.is_dir()} | {e["domain"] for e in entries}):
+        local_rows = [domain_row(e) for e in entries
+                      if e["domain"] == domain and e["kind"] == "local"]
+        path = repo / "skills" / domain / "README.md"
+        if path.is_file() and (local_rows or "## Skill 索引" in path.read_text(encoding="utf-8")):
+            targets.append((path, rebuild_table(path.read_text(encoding="utf-8"),
+                                                DOMAIN_HEADER, local_rows)))
 
-def update_domain_index(repo: Path, name: str, domain: str, kind: str,
-                        description: str) -> str | None:
-    """同步领域目录下的 README 索引（存在时才更新）。"""
-    base = repo / ("upstream" if kind == "upstream" else "skills") / domain / "README.md"
-    if not base.is_file():
-        return None
-    desc = (description or "").replace("\n", " ").replace("|", "\\|").strip()
-    if len(desc) > 80:
-        desc = desc[:77] + "..."
-    if kind == "upstream":
-        row = f"| [{name}]({name}/UPSTREAM.md) | {desc} | 从上游安装 |"
-    else:
-        row = f"| [{name}]({name}/SKILL.md) | {desc} | 可用 |"
-    new_text = upsert_index_row(base.read_text(encoding="utf-8"), name, row)
-    if new_text is None:
-        return None
-    base.write_text(new_text, encoding="utf-8")
-    return row
+        upstream_rows = [domain_row(e) for e in entries
+                         if e["domain"] == domain and e["kind"].startswith("upstream")]
+        path = repo / "upstream" / domain / "README.md"
+        if path.is_file() and (upstream_rows or "## Skill 索引" in path.read_text(encoding="utf-8")):
+            targets.append((path, rebuild_table(path.read_text(encoding="utf-8"),
+                                                DOMAIN_HEADER, upstream_rows)))
+
+    changed = []
+    for path, new_text in targets:
+        old_text = path.read_text(encoding="utf-8")
+        if old_text != new_text:
+            if not check:
+                path.write_text(new_text, encoding="utf-8")
+            changed.append(str(path.relative_to(repo)))
+    return changed
 
 
 def check_existing(repo: Path, name: str) -> list[str]:
@@ -606,9 +658,8 @@ def git(repo: Path, args: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
 
 
-def commit_archive(repo: Path, name: str, domain: str, paths: list[str],
-                   message: str | None = None) -> dict:
-    """只提交本次归档涉及的路径，不碰用户其他改动。"""
+def commit_paths(repo: Path, paths: list[str], message: str) -> dict:
+    """只提交指定路径，不碰用户其他改动。"""
     if git(repo, ["rev-parse", "--is-inside-work-tree"]).returncode != 0:
         return {"status": "skipped", "reason": "not a git repository"}
     paths = [p for p in dict.fromkeys(paths) if p]
@@ -617,12 +668,16 @@ def commit_archive(repo: Path, name: str, domain: str, paths: list[str],
         return {"status": "failed", "error": add.stderr.strip()}
     if not git(repo, ["diff", "--cached", "--name-only", "--", *paths]).stdout.strip():
         return {"status": "skipped", "reason": "no staged changes"}
-    msg = message or f"feat({domain}): archive {name} skill"
-    proc = git(repo, ["commit", "-m", msg, "--", *paths])
+    proc = git(repo, ["commit", "-m", message, "--", *paths])
     if proc.returncode != 0:
         return {"status": "failed", "error": (proc.stderr or proc.stdout).strip()}
     sha = git(repo, ["rev-parse", "--short", "HEAD"]).stdout.strip()
-    return {"status": "committed", "sha": sha, "message": msg, "paths": paths}
+    return {"status": "committed", "sha": sha, "message": message, "paths": paths}
+
+
+def commit_archive(repo: Path, name: str, domain: str, paths: list[str],
+                   message: str | None = None) -> dict:
+    return commit_paths(repo, paths, message or f"feat({domain}): archive {name} skill")
 
 
 def push_archive(repo: Path) -> dict:
@@ -727,8 +782,8 @@ def cmd_collect(repo: Path, target: str, domain: str, mode: str, apply: bool,
         raise SystemExit(f"仓库中已存在 {name}：{', '.join(existing)}；确认覆盖请加 --force。")
 
     result = {"name": name, "source": str(src), "domain": domain,
-              "classification": classification, "applied": apply, "index_row": None,
-              "warnings": []}
+              "classification": classification, "applied": apply,
+              "readme_changed": [], "warnings": []}
     if classification == "local" and not name.startswith("mas-"):
         result["warnings"].append(
             f"命名约定：个人 skill 建议使用 mas- 前缀（当前为 {name}）；"
@@ -782,19 +837,10 @@ def cmd_collect(repo: Path, target: str, domain: str, mode: str, apply: bool,
                 (dest / ".env.example").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     if apply and not no_index:
-        repo_url = hint.get("repo") or ""
-        result["index_row"] = update_index(repo, name, domain, classification, repo_url)
-        result["domain_index_row"] = update_domain_index(
-            repo, name, domain, classification, description)
+        result["readme_changed"] = sync_readme(repo)
 
     if apply and commit:
-        paths = [str(dest.relative_to(repo))]
-        for extra in (
-            repo / "README.md",
-            repo / ("upstream" if classification == "upstream" else "skills") / domain / "README.md",
-        ):
-            if extra.is_file():
-                paths.append(str(extra.relative_to(repo)))
+        paths = [str(dest.relative_to(repo)), *result["readme_changed"]]
         result["commit"] = commit_archive(repo, name, domain, paths, commit_message)
         if push and result["commit"].get("status") == "committed":
             result["push"] = push_archive(repo)
@@ -818,10 +864,10 @@ def cmd_collect(repo: Path, target: str, domain: str, mode: str, apply: bool,
         print(f"许可证推断: {result['license']}（确认后修正 UPSTREAM.md）")
         if result["license"] == "unknown":
             print("  ! 未能识别许可证，提交前手动补齐。")
-    if result["index_row"]:
-        print(f"README 索引: {result['index_row']}")
-    if result.get("domain_index_row"):
-        print(f"领域索引: {result['domain_index_row']}")
+    if result["readme_changed"]:
+        print(f"README 已同步: {', '.join(result['readme_changed'])}")
+    elif apply and not no_index:
+        print("README 已是最新")
 
     failed = False
     if result.get("commit"):
@@ -840,6 +886,43 @@ def cmd_collect(repo: Path, target: str, domain: str, mode: str, apply: bool,
         else:
             failed = True
             print(f"! 推送失败（本地提交已保留）: {info.get('error') or info.get('reason')}")
+    return 4 if failed else 0
+
+
+def cmd_sync_readme(repo: Path, args) -> int:
+    changed = sync_readme(repo, check=args.check)
+    result = {"changed": changed, "check": args.check}
+    failed = False
+
+    if changed and not args.check and not args.no_commit:
+        result["commit"] = commit_paths(
+            repo, changed, args.commit_message or "docs: sync skill index")
+        if not args.no_push and result["commit"].get("status") == "committed":
+            result["push"] = push_archive(repo)
+
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        if changed:
+            print(("需要更新: " if args.check else "已同步: ") + ", ".join(changed))
+        else:
+            print("README 已是最新")
+        info = result.get("commit")
+        if info:
+            if info["status"] == "committed":
+                print(f"已提交: {info['sha']} {info['message']}")
+            elif info["status"] == "skipped":
+                print(f"未提交: {info['reason']}")
+            else:
+                failed = True
+                print(f"! 提交失败: {info.get('error', 'unknown error')}")
+        info = result.get("push")
+        if info:
+            if info["status"] == "pushed":
+                print(f"已推送: origin/{info['branch']}")
+            else:
+                failed = True
+                print(f"! 推送失败（本地提交已保留）: {info.get('error') or info.get('reason')}")
     return 4 if failed else 0
 
 
@@ -868,6 +951,13 @@ def main(argv: list[str] | None = None) -> int:
     p_collect.add_argument("--commit-message", default=None, help="自定义提交信息")
     p_collect.add_argument("--force", action="store_true", help="覆盖仓库中同名 skill")
 
+    p_sync = sub.add_parser("sync-readme", help="按实际 skill 重建 README 索引")
+    p_sync.add_argument("--check", action="store_true", help="只检查，不写文件")
+    p_sync.add_argument("--json", action="store_true")
+    p_sync.add_argument("--no-commit", action="store_true", help="只写文件，不创建提交")
+    p_sync.add_argument("--no-push", action="store_true", help="提交但不推送")
+    p_sync.add_argument("--commit-message", default=None, help="自定义提交信息")
+
     args = parser.parse_args(argv)
     repo = Path(args.repo).expanduser().resolve() if args.repo else find_repo_root()
     if args.command == "scan":
@@ -878,6 +968,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_collect(repo, args.target, args.domain, args.mode,
                            args.apply, args.json, args.no_index, args.force,
                            not args.no_commit, not args.no_push, args.commit_message)
+    if args.command == "sync-readme":
+        return cmd_sync_readme(repo, args)
     return 2
 
 

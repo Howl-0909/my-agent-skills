@@ -45,7 +45,7 @@
 5. **提交与推送**：默认完成修改后报告变更，等用户确认再提交/推送。例外：`mas-collect-skill` 的归档流程已获用户授权，复核通过后默认提交并推送；发现敏感信息或未确认的业务信息时不得提交。
 6. **新增领域**：在 `skills/` 和 `upstream/` 下同时建同名目录，并放一个 `README.md` 说明收录范围。
 7. **两个 meta skill 已实现**：`skills/meta/mas-collect-skill` 与 `skills/meta/mas-install-skill` 各自包含 `SKILL.md`、`README.md` 和 `scripts/`。修改行为时同步更新 `SKILL.md`、脚本帮助和 `docs/`，不要只改其中一处。
-8. **索引同步**：新增、删除、改名 skill 后更新根 `README.md` 与对应领域 `README.md` 的 Skill 索引。
+8. **索引同步**：新增、删除、改名 skill 后运行 `mas-collect-skill sync-readme`（`collect --apply` 会自动执行），按实际内容重建根 `README.md` 与领域 `README.md` 的 Skill 索引。
 9. **命名前缀**：`skills/` 与 `local-skills/` 下自维护的个人 skill 统一使用 `mas-` 前缀，目录名与 `SKILL.md` 的 `name` 一致（例如 `mas-ship-work`）。未来新增的个人 skill 一律加这个前缀，便于在 agent 工具中识别和引用；`upstream/` 指针保持上游原名，不改前缀。
 
 ## 目录约定

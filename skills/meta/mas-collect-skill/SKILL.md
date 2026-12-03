@@ -28,13 +28,14 @@ metadata:
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py --help
 ```
 
-三个子命令：
+四个子命令：
 
 | 命令 | 作用 |
 |---|---|
 | `scan` | 扫描本机已安装 agent 的 skill 目录 |
 | `inspect <name-or-path>` | 只读预览：分类、文件、脱敏命中、跳过项 |
 | `collect <name-or-path> --domain <domain>` | 生成归档；默认 dry-run，加 `--apply` 写入并提交推送 |
+| `sync-readme [--check]` | 按仓库实际 skill 全量重建根 / 领域 README 索引 |
 
 脚本自动从 `config/agents.yaml` 读取 agent 目录，不依赖硬编码路径。它从自身路径（解析 symlink）向上查找仓库根目录，所以在任意目录调用已安装副本也能工作；`--repo` 可显式指定仓库根目录。
 
@@ -101,7 +102,7 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --
 `--apply` 的默认行为：
 
 1. 写入归档目录；
-2. 更新根 `README.md` 和对应领域 `README.md`（存在时）的 Skill 索引；
+2. 按仓库实际 skill 全量重建根 `README.md` 和所有领域 `README.md` 的 Skill 索引：新增的补上，删除/改名的移除，顺序统一；
 3. 只 `git add` 本次归档目标与索引文件，提交；
 4. 推送到当前分支的 upstream（没有 upstream 时执行 `git push -u origin <branch>`）。
 
@@ -135,6 +136,20 @@ git show --format= --name-only HEAD
 
 如果提交后发现问题，修正文件并重新执行 `collect ... --apply --force`，脚本会再提交并推送一次；不要改写已推送的历史。
 
+### 7. 手动改动后的 README 同步
+
+不经过 `collect` 的改动（手工新增/删除/改名、修改 description、从别的分支合并）也会让 README 过期。运行：
+
+```sh
+# 只检查差异
+python3 skills/meta/mas-collect-skill/scripts/collect_skill.py sync-readme --check
+
+# 重建索引、提交并推送
+python3 skills/meta/mas-collect-skill/scripts/collect_skill.py sync-readme
+```
+
+`sync-readme` 从 `skills/` 和 `upstream/` 的实际内容重建根 README 与所有领域 README 的索引，会移除已不存在的 skill。默认和 `collect` 一样提交并推送；`--no-commit` / `--no-push` 可关闭。
+
 ## 命令示例
 
 ```sh
@@ -149,6 +164,10 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect mas-zenta
 
 # 直接按路径归档
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect ~/work/mas-my-skill --domain coding
+
+# 手动改动后对齐 README
+python3 skills/meta/mas-collect-skill/scripts/collect_skill.py sync-readme --check
+python3 skills/meta/mas-collect-skill/scripts/collect_skill.py sync-readme
 ```
 
 ## 报告

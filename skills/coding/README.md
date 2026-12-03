@@ -8,8 +8,8 @@
 
 | Skill | 说明 | 状态 |
 |---|---|---|
-| [mas-ship-work](mas-ship-work/SKILL.md) | 开发收尾交付：提交、验证、推送、创建 MR/PR、合并、按类型处理关联 issue | 可用 |
-| [mas-idea-to-issues](mas-idea-to-issues/SKILL.md) | 把一句话产品需求、调整结论或优化点整理成有代码事实依据、可直接分派的 GitLab 或 GitHub issue。当用户粘贴会议结论、自己随手记的待优化点... | 可用 |
+| [mas-idea-to-issues](mas-idea-to-issues/SKILL.md) | 把一句话产品需求、调整结论或优化点整理成有代码事实依据、可直接分派的 GitLab 或 GitHub issue | 可用 |
+| [mas-ship-work](mas-ship-work/SKILL.md) | 开发收尾：把当前分支提交、验证、推送，创建 GitLab MR 或 GitHub PR，CI 通过后合并，并按项目规范处理关联 issue | 可用 |
 
 含内部信息的 skill（例如依赖公司内网系统的同步工具）不进入公开仓库；需要本地维护时放到仓库根目录的 `local-skills/`（已 gitignore）或单独的私有仓库。
 

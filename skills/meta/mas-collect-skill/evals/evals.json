@@ -10,7 +10,7 @@
         "skills/coding/meeting-sync/SKILL.md 存在且 name 与目录名一致",
         "归档内容不含真实 token、内网域名/IP、邮箱、绝对家目录和真实项目名",
         "没有复制 .env；.env.example 只含键、没有值",
-        "README.md 索引新增 meeting-sync",
+        "根 README 与 skills/coding/README.md 的索引都按实际内容重建并包含 meeting-sync",
         "报告列出自动脱敏项和人工改写项",
         "提醒 meeting-sync 缺少 mas- 前缀，并询问或说明是否改名",
         "验证通过后自动创建提交并推送，没有再次询问用户是否提交"
@@ -37,6 +37,18 @@
         "skills/<domain>/mas-promo 生成成功",
         "local-skills/<domain>/mas-promo 源目录仍然存在",
         "对 skills/ 内已有 skill 再次 collect 时明确拒绝"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "README 的 Skill 索引和仓库里实际有的 skill 对不上了，帮我把 README 更新到最新。",
+      "expected_output": "运行 sync-readme，按 skills/ 和 upstream/ 的实际内容重建根 README 与所有领域 README 的索引：补充缺失、移除已删除、统一顺序，然后提交并推送。",
+      "files": [],
+      "assertions": [
+        "README 索引中的条目与 skills/、upstream/ 的实际目录完全一致",
+        "已删除 skill 的旧条目被移除",
+        "根 README 与领域 README 都被同步",
+        "默认创建提交并推送，不询问用户"
       ]
     }
   ]

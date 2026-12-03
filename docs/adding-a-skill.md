@@ -88,7 +88,7 @@ git diff --cached
 
 - local skill 必须有 `SKILL.md`，且 `name` 与目录名一致；个人 skill 带 `mas-` 前缀。
 - upstream 目录必须只有 `UPSTREAM.md`，且保持上游原名。
-- `README.md` 与对应领域 `README.md` 的索引已更新。
+- 根 `README.md` 与对应领域 `README.md` 的索引已更新（`mas-collect-skill sync-readme` 会按实际内容全量重建）。
 
 ## 5. 提交
 
@@ -110,7 +110,7 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py scan
 # 预览：local / upstream 判定、脱敏命中、跳过项
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py inspect <name>
 
-# 写入（默认 dry-run）
+# 写入、重建 README、提交并推送（不加 --apply 只预览）
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --domain coding --apply
 ```
 
@@ -119,6 +119,6 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --
 1. 解析 symlink 到真实来源；
 2. 按上游线索判定 local / upstream；
 3. 脱敏密钥、家目录、邮箱、内网地址等，并把 `.env` 的键转成 `.env.example`；
-4. 更新 `README.md` 索引。
+4. 按实际内容全量重建根 / 领域 README 的 Skill 索引，默认提交并推送。
 
 自动脱敏不覆盖真实项目名、客户名、任务号等业务信息，应用后仍要按第 4 节人工复核。完整流程见 [`../skills/meta/mas-collect-skill/SKILL.md`](../skills/meta/mas-collect-skill/SKILL.md)。
