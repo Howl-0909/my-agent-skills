@@ -1,0 +1,25 @@
+# macOS / 编辑器
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.py[cod]
+.archify/
+*.log
+
+# 密钥与本地配置
+.env
+.env.*
+.zentao.env
+
+# 备份
+*.bak
+*.bak-*
+
+# 本地私有 skill：含内部信息，不进入公开仓库
+local-skills/

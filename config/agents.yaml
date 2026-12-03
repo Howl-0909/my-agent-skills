@@ -1,0 +1,56 @@
+version: 1
+
+# 默认安装方式：
+#   symlink —— 指向仓库中的 skill 目录，便于随仓库更新（推荐）
+#   copy    —— 复制一份，适合会索引/缓存 skill 的 App
+defaults:
+  method: symlink
+  scope: user
+
+# scope 语义：
+#   user     —— 当前用户的全局 skill 目录，所有项目可用
+#   project  —— 当前项目的 skill 目录，只对当前项目生效
+#   shared   —— ~/.agents/skills，多工具共享，再由各工具自行链接
+agents:
+  claude-code:
+    label: Claude Code
+    detect: ~/.claude
+    scopes:
+      user: ~/.claude/skills
+      project: .claude/skills
+
+  codex:
+    label: Codex
+    detect: ~/.codex
+    scopes:
+      user: ~/.codex/skills
+      project: .codex/skills
+
+  opencode:
+    label: OpenCode
+    detect: ~/.config/opencode
+    scopes:
+      user: ~/.config/opencode/skills
+      alternate_user: ~/.opencode/skills
+      project: .opencode/skills
+
+  commandcode:
+    label: CommandCode
+    detect: ~/.commandcode
+    scopes:
+      user: ~/.commandcode/skills
+      project: .commandcode/skills
+
+  workbuddy:
+    label: WorkBuddy
+    detect: ~/.workbuddy
+    scopes:
+      user: ~/.workbuddy/skills
+      project: .workbuddy/skills
+
+  shared:
+    label: 共享 skill 目录（多工具复用）
+    detect: ~/.agents
+    scopes:
+      user: ~/.agents/skills
+      project: .agents/skills
