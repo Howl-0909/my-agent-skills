@@ -11,6 +11,7 @@
 | [mas-idea-to-issues](mas-idea-to-issues/SKILL.md) | 把一句话产品需求、调整结论或优化点整理成有代码事实依据、可直接分派的 GitLab 或 GitHub issue | 可用 |
 | [mas-ship-work](mas-ship-work/SKILL.md) | 开发收尾：把当前分支提交、验证、推送，创建 GitLab MR 或 GitHub PR，CI 通过后合并，并按项目规范处理关联 issue | 可用 |
 | [mas-winc-run-setup](mas-winc-run-setup/SKILL.md) | Generate or update `.winc/run.json` for the Winc editor by inspecting a project's actual dev work... | 可用 |
+| [mas-zentao-task-sync](mas-zentao-task-sync/SKILL.md) | 把双周迭代计划 Excel（迭代甘特图）与禅道 zentao.example.com 的任务双向同步——批量创建开发/测试任务、更新本人自己的任务状态与进度、把团队其他成员在禅道里的进展回写到 ... | 可用 |
 
 含内部信息的 skill（例如依赖公司内网系统的同步工具）不进入公开仓库；需要本地维护时放到仓库根目录的 `local-skills/`（已 gitignore）或单独的私有仓库。
 

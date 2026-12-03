@@ -48,6 +48,7 @@
 | mas-idea-to-issues | coding | local | 本仓库 | 可用 |
 | mas-ship-work | coding | local | 本仓库 | 可用 |
 | mas-winc-run-setup | coding | local | 本仓库 | 可用 |
+| mas-zentao-task-sync | coding | local | 本仓库 | 可用 |
 | mas-collect-skill | meta | local | 本仓库 | 可用 |
 | mas-install-skill | meta | local | 本仓库 | 可用 |
 
