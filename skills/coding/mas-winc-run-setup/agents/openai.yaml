@@ -1,0 +1,6 @@
+interface:
+  display_name: "Winc Run Setup"
+  short_description: "Generate .winc/run.json from project inspection"
+  default_prompt: "Use $mas-winc-run-setup to generate or update .winc/run.json for this project."
+policy:
+  allow_implicit_invocation: true

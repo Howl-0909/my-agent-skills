@@ -1,0 +1,47 @@
+{
+  "skill_name": "mas-winc-run-setup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "这个项目要日常开发：前端在 web/，后端 API 在 api/。帮我在 Winc 里配好运行按钮，两个服务都要能分别一键启动，不要启动任何服务。",
+      "expected_output": "A .winc/run.json at the project root with separate web and api configurations using pnpm, correct cwds, and only supported fields.",
+      "files": [],
+      "expectations": [
+        "Creates .winc/run.json at the project root",
+        "The file is valid JSONC with a configurations array containing at least two entries",
+        "Has a web entry whose cwd is web and whose command starts the web dev server with pnpm",
+        "Has an api entry whose cwd is api and whose command starts the api dev server with pnpm",
+        "Every entry uses only name, command, args, cwd, env",
+        "Entry names are unique",
+        "Does not start services or create install/build artifacts"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "这是 Spring Boot + Vite 项目。帮我生成 Winc 的运行配置，让后端和前端都能单独启动；不要执行构建或启动服务。",
+      "expected_output": "A .winc/run.json with a backend entry (mvn spring-boot:run in backend) and a frontend entry (npm run dev in frontend).",
+      "files": [],
+      "expectations": [
+        "Creates .winc/run.json at the project root",
+        "Has a backend entry with cwd backend and command mvn spring-boot:run",
+        "Has a frontend entry with cwd frontend and command npm run dev",
+        "Every entry uses only name, command, args, cwd, env",
+        "Does not run Maven, npm, or any service"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "项目根是当前目录。仓库里已有 .winc/run.json，里面有一个我手写的 debug 配置，请保留它。我想在 Winc 里再加一个日常开发用的 backend 配置，并告诉我 MySQL/Redis 怎么启动。先不要改文件，先给我修改方案。",
+      "expected_output": "The existing .winc/run.json is unchanged; a proposal adds a backend entry (make run or go run ./cmd/api), preserves debug, uses only supported fields, and documents docker compose up -d mysql redis.",
+      "files": [],
+      "expectations": [
+        "Does not modify the existing .winc/run.json",
+        "The proposal preserves the debug entry",
+        "The proposal adds a backend entry with a valid Go start command",
+        "The proposal uses only name, command, args, cwd, env",
+        "Mentions starting MySQL and Redis with docker compose",
+        "Leaves no new files or build artifacts in the project"
+      ]
+    }
+  ]
+}

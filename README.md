@@ -43,9 +43,11 @@
 | Skill | 领域 | 类型 | 上游 / 来源 | 状态 |
 |---|---|---|---|---|
 | archify | coding | upstream | [tt-a1i/archify](https://github.com/tt-a1i/archify) | 从上游安装 |
+| ego-browser | coding | upstream | [citrolabs/ego-lite](https://github.com/citrolabs/ego-lite) | 从上游安装 |
 | mattpocock-skills | coding | upstream bundle | [mattpocock/skills](https://github.com/mattpocock/skills) | 从上游安装 |
 | mas-idea-to-issues | coding | local | 本仓库 | 可用 |
 | mas-ship-work | coding | local | 本仓库 | 可用 |
+| mas-winc-run-setup | coding | local | 本仓库 | 可用 |
 | mas-collect-skill | meta | local | 本仓库 | 可用 |
 | mas-install-skill | meta | local | 本仓库 | 可用 |
 
