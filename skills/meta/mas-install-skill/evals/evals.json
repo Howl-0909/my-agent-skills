@@ -35,6 +35,18 @@
         "输出官方安装命令或 UPSTREAM.md 路径",
         "说明可用 --upstream-method git 走回退方式"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "帮我装几个 skill，但我不太确定仓库里现在有哪些。",
+      "expected_output": "只从仓库列出可安装 skill 清单（编号、名称、领域、类型、说明、已装数量），让用户按编号/名称/领域/类型/all 选择；不在用户目录递归扫描，不反复调用。",
+      "files": [],
+      "assertions": [
+        "列出仓库中的候选 skill，包含名称与简单说明",
+        "让用户选择范围后才执行安装",
+        "没有递归扫描 ~/.claude/skills、~/.codex/skills 等安装目标目录",
+        "没有反复循环调用 detect 或 list"
+      ]
     }
   ]
 }

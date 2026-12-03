@@ -12,12 +12,13 @@
 用法：
     python3 install_skill.py list [--json]
     python3 install_skill.py detect [--json]
-    python3 install_skill.py install <skill...> --scope user|project|shared
+    python3 install_skill.py install [skill...] --scope user|project|shared
                                   [--agent all|claude-code,codex]
                                   [--method symlink|copy]
                                   [--project-root .] [--upstream-method official|git]
                                   [--member NAME] [--dry-run] [--force] [--json]
-    python3 install_skill.py secrets <skill> [--check|--show] [--json]
+                                  # 不传 skill 时列出仓库候选并让用户选择，不扫描用户目录
+    python3 install_skill.py secrets <skill> [--check] [--json]
                                   [--file PATH] [--ask]
     python3 install_skill.py status [--json]
     python3 install_skill.py uninstall <skill...> [--agent ...] [--yes]
@@ -423,7 +424,111 @@ def install_one(repo: Path, skill: dict, source: Path, target_name: str, agent: 
     return result
 
 
+def skill_choices(repo: Path) -> list[dict]:
+    """安装候选：只来自仓库，不扫描用户目录。"""
+    installs = load_state().get("installs", [])
+    choices = []
+    for index, skill in enumerate(discover(repo), 1):
+        choices.append({
+            "index": str(index),
+            "name": skill["name"],
+            "domain": skill["domain"],
+            "kind": skill["kind"],
+            "description": re.sub(r"\s+", " ", str(
+                skill["meta"].get("description") or "")).strip(),
+            "installed": len([i for i in installs if i.get("skill") == skill["name"]]),
+            "path": str(skill["path"]),
+            "targets": skill["meta"].get("targets"),
+        })
+    return choices
+
+
+def print_choices(choices: list[dict]) -> None:
+    print("可安装的 skill：")
+    for item in choices:
+        desc = item["description"]
+        if len(desc) > 56:
+            desc = desc[:53] + "..."
+        installed = f"已装{item['installed']}" if item["installed"] else ""
+        print(f"  {item['index']:>2}) {item['name']:<24} {item['domain']:<10} "
+              f"{item['kind']:<16} {installed:<5} {desc}")
+    print("\n选择范围：编号（如 1,3）、名称、领域（coding / documents / video / meta）、"
+          "类型（local / upstream）或 all。")
+
+
+def parse_selection(answer: str, choices: list[dict]) -> list[str]:
+    answer = answer.strip()
+    if not answer or answer.lower() in ("q", "quit", "exit"):
+        return []
+    names = [c["name"] for c in choices]
+    domains = {c["domain"] for c in choices}
+    by_index = {c["index"]: c["name"] for c in choices}
+    selected: list[str] = []
+    skipped_bundles: list[str] = []
+
+    def pick(predicate, allow_bundle=False):
+        for item in choices:
+            if not predicate(item):
+                continue
+            if item["kind"] == "upstream-bundle" and not allow_bundle:
+                skipped_bundles.append(item["name"])
+            else:
+                selected.append(item["name"])
+
+    for token in re.split(r"[\s,，]+", answer):
+        if not token:
+            continue
+        low = token.lower()
+        if low == "all":
+            pick(lambda c: True)
+        elif low in domains:
+            pick(lambda c: c["domain"] == low)
+        elif low in ("local", "upstream", "upstream-bundle"):
+            pick(lambda c: c["kind"] == low or
+                 (low == "upstream" and c["kind"].startswith("upstream")))
+        elif token in by_index:
+            pick(lambda c: c["index"] == token, allow_bundle=True)
+        elif token in names:
+            pick(lambda c: c["name"] == token, allow_bundle=True)
+        else:
+            raise SystemExit(f"无法识别的选择：{token}；用编号、名称、领域或 all。")
+    if skipped_bundles:
+        print("提示：bundle 需要用 --member 指定成员，已跳过："
+              + ", ".join(dict.fromkeys(skipped_bundles)))
+    return list(dict.fromkeys(selected))
+
+
+def prompt_skills(choices: list[dict]) -> list[str]:
+    print_choices(choices)
+    try:
+        answer = input("\n选择要安装的 skill（编号/名称/领域/all，q 退出）：")
+    except EOFError:
+        return []
+    return parse_selection(answer, choices)
+
+
 def cmd_install(repo: Path, args) -> int:
+    if not args.skill:
+        choices = skill_choices(repo)
+        if not choices:
+            raise SystemExit("仓库里没有可安装的 skill。")
+        if getattr(args, "json", False):
+            print(json.dumps({
+                "needs_selection": True,
+                "skills": choices,
+                "hint": "把列表交给用户选择，然后用 install <skill...> 重新运行",
+            }, ensure_ascii=False, indent=2))
+            return 0
+        if not sys.stdin.isatty():
+            print_choices(choices)
+            print("\n未指定 skill。把上面的列表给用户选择，再用 "
+                  "`install <skill...>` 重新运行。")
+            return 0
+        args.skill = prompt_skills(choices)
+        if not args.skill:
+            print("未选择，退出。")
+            return 0
+
     agents = load_agents(repo)
     if args.scope is None:
         if sys.stdin.isatty():
@@ -591,19 +696,19 @@ def cmd_secrets(repo: Path, args) -> int:
 
 
 def cmd_list(repo: Path, args) -> int:
-    skills = discover(repo)
-    state = load_state()
-    installs = state.get("installs", [])
+    choices = skill_choices(repo)
+    installs = load_state().get("installs", [])
     if args.json:
-        print(json.dumps({"skills": [
-            {"name": s["name"], "kind": s["kind"], "domain": s["domain"],
-             "path": str(s["path"]), "targets": s["meta"].get("targets")}
-            for s in skills], "installs": installs}, ensure_ascii=False, indent=2))
+        print(json.dumps({"skills": choices, "installs": installs},
+                         ensure_ascii=False, indent=2))
         return 0
-    print(f"{'skill':28} {'kind':18} {'domain':10} 已安装")
-    for s in skills:
-        count = len([i for i in installs if i.get("skill") == s["name"]])
-        print(f"{s['name'][:28]:28} {s['kind']:18} {s['domain']:10} {count or ''}")
+    print(f"{'#':>2}  {'skill':26} {'domain':10} {'kind':16} {'已装':4} 说明")
+    for item in choices:
+        desc = item["description"]
+        if len(desc) > 48:
+            desc = desc[:45] + "..."
+        print(f"{item['index']:>2}  {item['name'][:26]:26} {item['domain']:10} "
+              f"{item['kind']:16} {item['installed'] or '':4} {desc}")
     return 0
 
 
@@ -747,7 +852,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
 
     p = sub.add_parser("install")
-    p.add_argument("skill", nargs="+")
+    p.add_argument("skill", nargs="*", help="不传时列出可安装的 skill，让用户选择")
     p.add_argument("--agent", default=None, help="all 或逗号分隔，如 claude-code,codex")
     p.add_argument("--scope", default=None, choices=["user", "project", "shared"])
     p.add_argument("--method", default=None, choices=["symlink", "copy"])

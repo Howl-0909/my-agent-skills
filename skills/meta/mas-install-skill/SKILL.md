@@ -1,6 +1,6 @@
 ---
 name: mas-install-skill
-description: mas-install-skill：在新设备或新项目里安装 my-agent-skills 仓库中的 skill，自动检测本机已装的 agent（Claude Code、Codex、OpenCode、CommandCode、WorkBuddy、共享目录），按用户选择安装到全局或项目目录，以软链方式生效，并在安装时提示配置 skill 需要的密钥。用户说 mas-install-skill、安装 skill、install skill、把仓库里的 skill 装到 claude code/codex、软链安装、全局安装或只装到当前项目、换电脑后恢复 skill、安装时配置 token/密钥时使用；只要意图是从本仓库把 skill 装进某个 agent，就用这个 skill。
+description: mas-install-skill：在新设备或新项目里安装 my-agent-skills 仓库中的 skill，自动检测本机已装的 agent（Claude Code、Codex、OpenCode、CommandCode、WorkBuddy、共享目录），按用户选择安装到全局或项目目录，以软链方式生效，并在安装时提示配置 skill 需要的密钥。用户说 mas-install-skill、安装 skill、install skill、把仓库里的 skill 装到 claude code/codex、软链安装、全局安装或只装到当前项目、换电脑后恢复 skill、安装时配置 token/密钥时使用；用户没指明装哪个时，先列出仓库里的 skill 清单让用户选择，不要扫描本机目录。只要意图是从本仓库把 skill 装进某个 agent，就用这个 skill。
 metadata:
   domain: meta
   requires: [python3, pyyaml, git]
@@ -47,20 +47,29 @@ python3 ~/.claude/skills/mas-install-skill/scripts/install_skill.py detect
 
 ## 流程
 
-### 1. 了解本机与可选项
+### 1. 了解本机
 
-同时运行：
+运行一次：
 
 ```sh
 python3 skills/meta/mas-install-skill/scripts/install_skill.py detect --json
-python3 skills/meta/mas-install-skill/scripts/install_skill.py list --json
 ```
 
-把检测到的 agent 告诉用户。不要假设用户装了哪些工具，也不要凭记忆写死目录。
+把检测到的 agent 告诉用户。`detect` 只检查 `config/agents.yaml` 里的 6 个 `detect` 路径是否存在，不会递归扫描用户目录。不要假设用户装了哪些工具，也不要凭记忆写死目录。
 
 ### 2. 确定要装什么
 
-用户点名了就按名字装。没点名就问，或从 `list` 里挑候选。bundle（例如 `mattpocock-skills`）不能整包装，必须用 `--member` 指定成员，先看 `upstream/<domain>/<bundle>/UPSTREAM.md` 里的成员列表。
+用户点名了就按名字装。
+
+用户没说装哪个时，不要反复扫描或猜：
+
+- 在终端里运行 `install`（不带 skill），脚本会列出带编号的清单并交互选择；支持编号、名称、领域（`coding` / `documents` / `video` / `meta`）、类型（`local` / `upstream`）或 `all`。
+- 在 agent 里运行 `install --json`（不带 skill），返回 `needs_selection: true` 和 `skills` 列表。把列表原样展示给用户，让用户按编号/名称/领域选择，再用 `install <skill...>` 重新运行。
+- 也可以运行一次 `list --json` 作为候选清单，但不要循环调用。
+
+安装候选只来自本仓库的 `skills/`、`local-skills/` 和 `upstream/`。不要在 `~/.claude/skills`、`~/.codex/skills` 等目录里递归搜索；那些目录是安装目标，不是来源。
+
+bundle（例如 `mattpocock-skills`）不能整包装，必须用 `--member` 指定成员，先看 `upstream/<domain>/<bundle>/UPSTREAM.md` 里的成员列表。
 
 ### 3. 问清安装范围
 
@@ -157,6 +166,7 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py uninstall mas-shi
 
 ## 不要做
 
+- 不在用户目录递归扫描 skill；候选只来自本仓库，`detect` 只做路径存在性检查。
 - 不把密钥写进 skill 目录、仓库、`.env.example` 或提交信息。
 - 不静默覆盖已有目录；不用 `--force` 前不说明备份。
 - 不安装到用户没选中的 agent。

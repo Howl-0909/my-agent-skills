@@ -30,7 +30,7 @@
 ```sh
 python3 skills/meta/mas-install-skill/scripts/install_skill.py detect [--json]
 python3 skills/meta/mas-install-skill/scripts/install_skill.py list [--json]
-python3 skills/meta/mas-install-skill/scripts/install_skill.py install <skill...> \
+python3 skills/meta/mas-install-skill/scripts/install_skill.py install [skill...] \
   --agent all|claude-code,codex --scope user|project|shared \
   [--method symlink|copy] [--project-root .] [--upstream-method official|git] \
   [--member NAME] [--ask-secrets] [--dry-run] [--force]
@@ -45,11 +45,12 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py update [<skill...
 
 1. `detect` 读取 `config/agents.yaml`，用 `detect` 路径判断 agent 是否已安装。
 2. `install` 解析 `skills/`、`local-skills/`、`upstream/` 中的 skill；同名重复时报错。
-3. 默认 `symlink`，目标指向仓库源（local）或上游缓存（upstream）。`--method copy` 用于会索引/缓存 skill 的 App。
-4. 目标已存在时不覆盖；`--force` 先备份为 `<name>.bak-<时间>`。
-5. 每次安装写入 `~/.config/my-agent-skills/installed.json`，`status` 用它判断软链是否漂移。
-6. `uninstall` 只删安装目标，不删仓库源；非交互环境必须 `--yes`。
-7. `update`：symlink 自动跟随仓库，只检查；copy 重新复制；upstream 重新拉取。
+3. 不传 skill 时只从仓库列出候选：TTY 下交互选择（编号/名称/领域/类型/all）；非 TTY 或 `--json` 返回 `needs_selection` 清单，不扫描用户目录。
+4. 默认 `symlink`，目标指向仓库源（local）或上游缓存（upstream）。`--method copy` 用于会索引/缓存 skill 的 App。
+5. 目标已存在时不覆盖；`--force` 先备份为 `<name>.bak-<时间>`。
+6. 每次安装写入 `~/.config/my-agent-skills/installed.json`，`status` 用它判断软链是否漂移。
+7. `uninstall` 只删安装目标，不删仓库源；非交互环境必须 `--yes`。
+8. `update`：symlink 自动跟随仓库，只检查；copy 重新复制；upstream 重新拉取。
 
 ## 密钥
 
