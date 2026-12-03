@@ -47,6 +47,7 @@
 | mas-ship-work | coding | local | 本仓库 | 可用 |
 | mas-collect-skill | meta | local | 本仓库 | 可用 |
 | mas-install-skill | meta | local | 本仓库 | 可用 |
+| mas-idea-to-issues | coding | local | 本仓库 | 可用 |
 
 > 含内部信息的 skill 不进入公开仓库。需要和公开 skill 一起维护时，放在仓库根目录的 `local-skills/`（已 gitignore）或单独的私有仓库。
 
