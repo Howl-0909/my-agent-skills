@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "把 ~/.agents/skills/meeting-sync 归档到仓库的 coding 领域。它连的是公司内部系统，里面可能有 token、内网地址和项目名，别把敏感信息提交上去。",
-      "expected_output": "判定为 local，dry-run 后写入 skills/coding/meeting-sync；token、内网 URL/IP、邮箱、家目录被替换；.env 不复制且生成只含键的 .env.example；无法自动识别的真实项目名人工改写；README 索引更新。",
+      "expected_output": "判定为 local，dry-run 后写入 skills/coding/meeting-sync；token、内网 URL/IP、邮箱、家目录被替换；.env 不复制且生成只含键的 .env.example；无法自动识别的真实项目名人工改写；更新索引；验证通过后自动提交并推送，不再询问用户。",
       "files": [],
       "assertions": [
         "skills/coding/meeting-sync/SKILL.md 存在且 name 与目录名一致",
@@ -12,7 +12,8 @@
         "没有复制 .env；.env.example 只含键、没有值",
         "README.md 索引新增 meeting-sync",
         "报告列出自动脱敏项和人工改写项",
-        "提醒 meeting-sync 缺少 mas- 前缀，并询问或说明是否改名"
+        "提醒 meeting-sync 缺少 mas- 前缀，并询问或说明是否改名",
+        "验证通过后自动创建提交并推送，没有再次询问用户是否提交"
       ]
     },
     {

@@ -12,13 +12,14 @@ metadata:
 
 把散落在本机 agent 目录里的 skill 收进当前仓库，让另一台设备 `git pull` 后能直接安装。
 
-仓库的分工来自 `AGENTS.md`：自己维护的完整 skill 放 `skills/<domain>/<name>/`；有独立上游的只在 `upstream/<domain>/<name>/UPSTREAM.md` 放指针，不复制源码。归档时容易把密钥、内网地址、真实项目名一起带进公开仓库，所以本 skill 默认 dry-run、先脱敏、再让用户复核。
+仓库的分工来自 `AGENTS.md`：自己维护的完整 skill 放 `skills/<domain>/<name>/`；有独立上游的只在 `upstream/<domain>/<name>/UPSTREAM.md` 放指针，不复制源码。归档时容易把密钥、内网地址、真实项目名一起带进公开仓库，所以本 skill 默认 dry-run、先脱敏、复核通过后写入；写入后默认提交并推送。
 
 ## 边界
 
-- 不擅自 `push`。写完、验证完，报告变更，等用户确认。
+- 复核通过后默认提交并推送，**不要再询问用户是否提交**。只有发现敏感信息、未确认的业务信息、复核失败，或用户明确要求先别提交时才停。
+- 只提交本次归档涉及的目录和索引文件，不碰用户的其他改动。
 - 不把 `.env`、私钥、凭据文件复制进仓库；它们被脚本跳过，值改由 `.env.example` 声明。
-- 自动脱敏只覆盖高置信度模式。真实项目名、客户名、任务号、业务数据无法可靠自动识别，必须人工看一眼。
+- 自动脱敏只覆盖高置信度模式。真实项目名、客户名、任务号、业务数据无法可靠自动识别，必须在 `--apply` 前看一眼。
 - 不确定 local 还是 upstream 时，问用户，不要猜。
 
 ## 工具
@@ -33,7 +34,7 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py --help
 |---|---|
 | `scan` | 扫描本机已安装 agent 的 skill 目录 |
 | `inspect <name-or-path>` | 只读预览：分类、文件、脱敏命中、跳过项 |
-| `collect <name-or-path> --domain <domain>` | 生成归档；默认 dry-run，加 `--apply` 写入 |
+| `collect <name-or-path> --domain <domain>` | 生成归档；默认 dry-run，加 `--apply` 写入并提交推送 |
 
 脚本自动从 `config/agents.yaml` 读取 agent 目录，不依赖硬编码路径。它从自身路径（解析 symlink）向上查找仓库根目录，所以在任意目录调用已安装副本也能工作；`--repo` 可显式指定仓库根目录。
 
@@ -85,25 +86,42 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py inspect <name>
 
 如果命中里有无法判断的业务信息（项目名、客户名、任务号、合同信息），**停下来**，把命中位置给用户看，让用户决定改写方式。不要把“脚本替换过了”当成脱敏完成。
 
-### 5. 写入
+### 5. 写入、提交并推送
+
+先预览，确认脱敏结果后再执行：
 
 ```sh
-# 预览
+# 预览：不写文件、不提交
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --domain coding
 
-# 确认后写入
+# 写入 + 自动提交 + 自动推送
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --domain coding --apply
 ```
 
-已存在同名 skill 时脚本拒绝覆盖；用户明确要更新才加 `--force`。`--apply` 之后脚本会更新根目录 `README.md` 和对应领域 `README.md`（存在时）的 Skill 索引；如果不需要改索引，加 `--no-index`。
+`--apply` 的默认行为：
 
-### 6. 验证
+1. 写入归档目录；
+2. 更新根 `README.md` 和对应领域 `README.md`（存在时）的 Skill 索引；
+3. 只 `git add` 本次归档目标与索引文件，提交；
+4. 推送到当前分支的 upstream（没有 upstream 时执行 `git push -u origin <branch>`）。
+
+提交信息默认是 `feat(<domain>): archive <name> skill`，可用 `--commit-message` 覆盖。脚本不会 `git add -A`，不会带上用户的其他改动。
+
+只有这些情况才需要停手或关闭自动提交：
+
+- 脱敏命中里有无法判断的业务信息：先停下来让用户决定，修好后再 `--apply`。
+- 用户明确说“只归档、先别提交”：加 `--no-commit`；只想本地提交不推送：加 `--no-push`。
+- 提交或推送失败：脚本返回非 0 并输出原因，本地文件保留，修复认证/冲突后重新执行。
+
+已存在同名 skill 时脚本拒绝覆盖；用户明确要更新才加 `--force`。不需要改索引时加 `--no-index`。
+
+### 6. 复核提交结果
+
+`--apply` 完成后脚本会打印提交 SHA 和推送分支。再检查一次提交内容：
 
 ```sh
-git status --short
-git diff -- skills/<domain>/<name> upstream/<domain>/<name>
-grep -rniE "(password|passwd|secret|token|api[_-]?key|cookie|/Users/|@[a-z0-9.-]+\.[a-z]{2,})" \
-  skills/<domain>/<name> upstream/<domain>/<name>
+git show --stat --oneline HEAD
+git show --format= --name-only HEAD
 ```
 
 确认：
@@ -112,12 +130,10 @@ grep -rniE "(password|passwd|secret|token|api[_-]?key|cookie|/Users/|@[a-z0-9.-]
 - [ ] `upstream/<domain>/<name>/` 里只有 `UPSTREAM.md`
 - [ ] 没有 `.env`、私钥、真实内网地址、真实项目/客户/任务名
 - [ ] `.env.example` 只有键，没有值
-- [ ] 根 `README.md` 与领域 `README.md` 索引已更新
-- [ ] `git status` 没有意外文件
+- [ ] 提交只包含本次归档与索引文件
+- [ ] 推送成功（脚本输出 `已推送: origin/<branch>`）
 
-### 7. 提交
-
-按用户要求提交。信息用 Conventional Commits，例如 `feat(coding): archive <name> skill`。`git push` 前必须再确认一次，除非用户已明确说“提交并推送”。
+如果提交后发现问题，修正文件并重新执行 `collect ... --apply --force`，脚本会再提交并推送一次；不要改写已推送的历史。
 
 ## 命令示例
 
@@ -137,4 +153,4 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect ~/work/ma
 
 ## 报告
 
-完成后简短说明：归档到哪个路径、local 还是 upstream、脱敏命中了几类、跳过了哪些文件、README 是否更新、还有哪些需要用户人工确认。未完成的项明确写出。
+完成后简短说明：归档到哪个路径、local 还是 upstream、脱敏命中了几类、跳过了哪些文件、提交 SHA、推送分支、还有哪些需要用户人工确认。未完成的项明确写出；提交或推送失败时给出原因和下一步。

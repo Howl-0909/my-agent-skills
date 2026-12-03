@@ -1,6 +1,6 @@
 # mas-collect-skill
 
-把本机 agent 目录里已经沉淀的 skill 归档进本仓库。默认 dry-run，先脱敏，再让用户复核后写入。
+把本机 agent 目录里已经沉淀的 skill 归档进本仓库。默认 dry-run，先脱敏、复核后写入；写入验证通过后默认提交并推送。
 
 - 完整流程与安全边界：[`SKILL.md`](SKILL.md)
 - 实现：[`scripts/collect_skill.py`](scripts/collect_skill.py)
@@ -14,9 +14,11 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py scan
 # 预览归档计划（分类、脱敏命中、跳过项）
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py inspect <name>
 
-# 写入 skills/ 并更新 README 索引
+# 写入、更新索引，并默认提交 + 推送
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --domain coding --apply
 ```
+
+只要本地归档不提交，用 `--no-commit`；只提交不推送，用 `--no-push`。
 
 ## 行为
 
@@ -25,5 +27,6 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --
 - 否则复制到 `skills/<domain>/<name>/`，并做高置信度脱敏：密钥、Token、私钥、家目录、邮箱、内网 URL/IP、带上下文的手机号、本机用户名。
 - `.env` 不进入仓库，键会写进 `.env.example`，供 `mas-install-skill` 在安装时提示配置。
 - 密钥文件、缓存、日志、二进制文件不扫描或直接跳过，报告里会列出。
+- `--apply` 默认只提交本次归档目录与索引文件，再推送当前分支；不会带上用户的其他改动。
 
-自动脱敏不能识别真实项目名、客户名、任务号等业务信息，提交前仍要人工复核。
+自动脱敏不能识别真实项目名、客户名、任务号等业务信息，`--apply` 前仍要人工复核。

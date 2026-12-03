@@ -81,7 +81,7 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py scan
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py collect <name> --domain coding --apply
 ```
 
-默认 dry-run，写入前会先做脱敏并列出命中项。完整说明见 [`skills/meta/mas-collect-skill/SKILL.md`](skills/meta/mas-collect-skill/SKILL.md)。
+默认 dry-run，写入前会先做脱敏并列出命中项；`--apply` 验证通过后默认提交并推送。完整说明见 [`skills/meta/mas-collect-skill/SKILL.md`](skills/meta/mas-collect-skill/SKILL.md)。
 
 各 agent 的目录和 scope 定义见 [`docs/installing.md`](docs/installing.md) 与 [`config/agents.yaml`](config/agents.yaml)。
 

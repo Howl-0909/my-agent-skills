@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -601,6 +602,44 @@ def remove_existing(repo: Path, rels: list[str], src: Path) -> None:
             path.unlink()
 
 
+def git(repo: Path, args: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+
+
+def commit_archive(repo: Path, name: str, domain: str, paths: list[str],
+                   message: str | None = None) -> dict:
+    """只提交本次归档涉及的路径，不碰用户其他改动。"""
+    if git(repo, ["rev-parse", "--is-inside-work-tree"]).returncode != 0:
+        return {"status": "skipped", "reason": "not a git repository"}
+    paths = [p for p in dict.fromkeys(paths) if p]
+    add = git(repo, ["add", "--", *paths])
+    if add.returncode != 0:
+        return {"status": "failed", "error": add.stderr.strip()}
+    if not git(repo, ["diff", "--cached", "--name-only", "--", *paths]).stdout.strip():
+        return {"status": "skipped", "reason": "no staged changes"}
+    msg = message or f"feat({domain}): archive {name} skill"
+    proc = git(repo, ["commit", "-m", msg, "--", *paths])
+    if proc.returncode != 0:
+        return {"status": "failed", "error": (proc.stderr or proc.stdout).strip()}
+    sha = git(repo, ["rev-parse", "--short", "HEAD"]).stdout.strip()
+    return {"status": "committed", "sha": sha, "message": msg, "paths": paths}
+
+
+def push_archive(repo: Path) -> dict:
+    branch = git(repo, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
+    if not branch or branch == "HEAD":
+        return {"status": "skipped", "reason": "detached HEAD"}
+    upstream = git(repo, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"])
+    if upstream.returncode != 0:
+        proc = git(repo, ["push", "-u", "origin", branch])
+    else:
+        proc = git(repo, ["push"])
+    if proc.returncode != 0:
+        return {"status": "failed", "error": (proc.stderr or proc.stdout).strip(),
+                "branch": branch}
+    return {"status": "pushed", "branch": branch}
+
+
 # ---------------------------------------------------------------------------
 # 命令
 # ---------------------------------------------------------------------------
@@ -671,7 +710,9 @@ def cmd_inspect(repo: Path, target: str, as_json: bool) -> int:
 
 
 def cmd_collect(repo: Path, target: str, domain: str, mode: str, apply: bool,
-                as_json: bool, no_index: bool, force: bool) -> int:
+                as_json: bool, no_index: bool, force: bool,
+                commit: bool = True, push: bool = True,
+                commit_message: str | None = None) -> int:
     src = find_source(repo, target)
     name = src.name
     if src.resolve().is_relative_to(repo.resolve()) and not src.resolve().is_relative_to(
@@ -746,6 +787,18 @@ def cmd_collect(repo: Path, target: str, domain: str, mode: str, apply: bool,
         result["domain_index_row"] = update_domain_index(
             repo, name, domain, classification, description)
 
+    if apply and commit:
+        paths = [str(dest.relative_to(repo))]
+        for extra in (
+            repo / "README.md",
+            repo / ("upstream" if classification == "upstream" else "skills") / domain / "README.md",
+        ):
+            if extra.is_file():
+                paths.append(str(extra.relative_to(repo)))
+        result["commit"] = commit_archive(repo, name, domain, paths, commit_message)
+        if push and result["commit"].get("status") == "committed":
+            result["push"] = push_archive(repo)
+
     if as_json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -769,8 +822,25 @@ def cmd_collect(repo: Path, target: str, domain: str, mode: str, apply: bool,
         print(f"README 索引: {result['index_row']}")
     if result.get("domain_index_row"):
         print(f"领域索引: {result['domain_index_row']}")
-    print("\n下一步：检查 git diff；确认没有敏感信息后再提交。")
-    return 0
+
+    failed = False
+    if result.get("commit"):
+        info = result["commit"]
+        if info["status"] == "committed":
+            print(f"已提交: {info['sha']} {info['message']}")
+        elif info["status"] == "skipped":
+            print(f"未提交: {info['reason']}")
+        else:
+            failed = True
+            print(f"! 提交失败: {info.get('error', 'unknown error')}")
+    if result.get("push"):
+        info = result["push"]
+        if info["status"] == "pushed":
+            print(f"已推送: origin/{info['branch']}")
+        else:
+            failed = True
+            print(f"! 推送失败（本地提交已保留）: {info.get('error') or info.get('reason')}")
+    return 4 if failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -793,6 +863,9 @@ def main(argv: list[str] | None = None) -> int:
     p_collect.add_argument("--apply", action="store_true")
     p_collect.add_argument("--json", action="store_true")
     p_collect.add_argument("--no-index", action="store_true")
+    p_collect.add_argument("--no-commit", action="store_true", help="只写文件，不创建提交")
+    p_collect.add_argument("--no-push", action="store_true", help="提交但不推送")
+    p_collect.add_argument("--commit-message", default=None, help="自定义提交信息")
     p_collect.add_argument("--force", action="store_true", help="覆盖仓库中同名 skill")
 
     args = parser.parse_args(argv)
@@ -803,7 +876,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_inspect(repo, args.target, args.json)
     if args.command == "collect":
         return cmd_collect(repo, args.target, args.domain, args.mode,
-                           args.apply, args.json, args.no_index, args.force)
+                           args.apply, args.json, args.no_index, args.force,
+                           not args.no_commit, not args.no_push, args.commit_message)
     return 2
 
 

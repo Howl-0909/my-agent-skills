@@ -97,7 +97,7 @@ git add <files>
 git commit -m "feat: add <name> skill"
 ```
 
-不要擅自 push；等用户确认后再推送。
+手动归档时不要擅自 push；等用户确认后再推送。用 `mas-collect-skill` 归档时，复核通过会默认提交并推送（已获授权），不需要再询问。
 
 ## 6. 用 mas-collect-skill 自动归档
 
