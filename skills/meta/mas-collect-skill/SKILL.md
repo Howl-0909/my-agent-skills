@@ -170,6 +170,14 @@ python3 skills/meta/mas-collect-skill/scripts/collect_skill.py sync-readme --che
 python3 skills/meta/mas-collect-skill/scripts/collect_skill.py sync-readme
 ```
 
+## 跨机器
+
+- `collect --apply` 默认提交并推送；A 机器完成后，B 机器要先 `git pull` 才能看到新 skill。
+- `scan` 只看本机 agent 目录，不会自动发现远端仓库里已有但本机未安装的 skill。
+- B 机器更新仓库后，用 `mas-install-skill list --pull` 查看候选并安装。
+- 如果 A 机器推送失败，脚本返回非 0；修复认证/冲突后重跑，或手动 push，再在 B 机器拉取。
+- 仓库路径变化后，已安装的 collect 软链会断；直接用新仓库路径调用脚本，或用 `mas-install-skill update` 重新链接。
+
 ## 报告
 
 完成后简短说明：归档到哪个路径、local 还是 upstream、脱敏命中了几类、跳过了哪些文件、提交 SHA、推送分支、还有哪些需要用户人工确认。未完成的项明确写出；提交或推送失败时给出原因和下一步。

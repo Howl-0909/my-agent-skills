@@ -20,6 +20,10 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py install
 # 装到所有检测到的 agent
 python3 skills/meta/mas-install-skill/scripts/install_skill.py install mas-ship-work --agent all --scope user
 
+# 跨机器：先 git pull --ff-only，再安装
+python3 skills/meta/mas-install-skill/scripts/install_skill.py install mas-idea-to-issues \
+  --pull --agent all --scope user
+
 # 只装到当前项目
 python3 skills/meta/mas-install-skill/scripts/install_skill.py install mas-ship-work \
   --agent claude-code,codex --scope project --project-root .
@@ -36,3 +40,4 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py install mas-ship-
 - bundle 用 `--member` 指定成员，不整包覆盖。
 - 密钥来自 skill 的 `.env.example`，存到 `~/.config/my-agent-skills/secrets/<skill>.env`（0600），不进入仓库。
 - 安装记录在 `~/.config/my-agent-skills/installed.json`，支持 `status`、`update`、`uninstall`。
+- 跨机器用 `--pull` 先同步仓库；仓库路径变化后用 `update` 按记录重新链接。

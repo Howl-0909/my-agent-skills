@@ -10,13 +10,13 @@
 - 默认 symlink，随仓库更新自动生效；记录安装状态供 status / uninstall / update 使用。
 
 用法：
-    python3 install_skill.py list [--json]
+    python3 install_skill.py list [--json] [--pull]
     python3 install_skill.py detect [--json]
     python3 install_skill.py install [skill...] --scope user|project|shared
                                   [--agent all|claude-code,codex]
                                   [--method symlink|copy]
                                   [--project-root .] [--upstream-method official|git]
-                                  [--member NAME] [--dry-run] [--force] [--json]
+                                  [--member NAME] [--pull] [--dry-run] [--force] [--json]
                                   # 不传 skill 时列出仓库候选并让用户选择，不扫描用户目录
     python3 install_skill.py secrets <skill> [--check] [--json]
                                   [--file PATH] [--ask]
@@ -169,6 +169,23 @@ def git_run(args: list[str], cwd: Path | None = None) -> None:
                           capture_output=True, text=True)
     if proc.returncode != 0:
         raise SystemExit(f"git {' '.join(args)} 失败：\n{proc.stderr.strip()}")
+
+
+def pull_repo(repo: Path, quiet: bool = False) -> None:
+    """跨机器安装前拉取仓库；只接受 fast-forward，避免覆盖本地改动。"""
+    out = sys.stderr if quiet else sys.stdout
+    check = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "--is-inside-work-tree"],
+        capture_output=True, text=True)
+    if check.returncode != 0:
+        print("! 当前不是 git 仓库，跳过 --pull；继续使用本地内容。", file=out)
+        return
+    proc = subprocess.run(
+        ["git", "-C", str(repo), "pull", "--ff-only"], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise SystemExit("git pull --ff-only 失败；先处理本地改动或分支分叉：\n"
+                         + (proc.stderr or proc.stdout).strip())
+    print("仓库已更新（git pull --ff-only）", file=out)
 
 
 def fetch_upstream(skill: dict, refresh: bool = False) -> Path:
@@ -399,7 +416,10 @@ def install_one(repo: Path, skill: dict, source: Path, target_name: str, agent: 
         return result
 
     target_dir.mkdir(parents=True, exist_ok=True)
-    if target.exists() or target.is_symlink():
+    if target.is_symlink():
+        # 旧软链不是用户数据，直接替换，避免留下断链备份
+        target.unlink()
+    elif target.exists():
         backup = target.with_name(target.name + ".bak-" + datetime.now().strftime("%Y%m%d-%H%M%S"))
         final_backup = backup
         i = 1
@@ -508,6 +528,8 @@ def prompt_skills(choices: list[dict]) -> list[str]:
 
 
 def cmd_install(repo: Path, args) -> int:
+    if getattr(args, "pull", False):
+        pull_repo(repo, quiet=getattr(args, "json", False))
     if not args.skill:
         choices = skill_choices(repo)
         if not choices:
@@ -696,6 +718,8 @@ def cmd_secrets(repo: Path, args) -> int:
 
 
 def cmd_list(repo: Path, args) -> int:
+    if getattr(args, "pull", False):
+        pull_repo(repo, quiet=getattr(args, "json", False))
     choices = skill_choices(repo)
     installs = load_state().get("installs", [])
     if args.json:
@@ -739,10 +763,22 @@ def cmd_status(repo: Path, args) -> int:
     rows = []
     for entry in installs:
         target = Path(entry.get("target", ""))
-        ok = target.is_symlink() and target.resolve() == Path(entry.get("source", "")).resolve()
+        source = Path(entry.get("source", ""))
+        source_exists = source.exists()
+        ok = target.is_symlink() and source_exists and target.resolve() == source.resolve()
         if not ok and entry.get("method") == "copy":
             ok = (target / "SKILL.md").is_file()
-        rows.append({**entry, "healthy": ok, "exists": target.exists() or target.is_symlink()})
+        exists = target.exists() or target.is_symlink()
+        if ok:
+            state = "ok"
+        elif target.is_symlink() and not source_exists:
+            state = "dangling"
+        elif not exists:
+            state = "missing"
+        else:
+            state = "drift"
+        rows.append({**entry, "healthy": ok, "exists": exists,
+                     "source_exists": source_exists, "state": state})
     if args.json:
         print(json.dumps(rows, ensure_ascii=False, indent=2))
         return 0
@@ -750,8 +786,8 @@ def cmd_status(repo: Path, args) -> int:
         print("没有通过 mas-install-skill 记录的安装。")
         return 0
     for row in rows:
-        mark = "ok" if row["healthy"] else ("missing" if not row["exists"] else "drift")
-        print(f"[{mark:7}] {row['skill']} -> {row['agent']} ({row['scope']}) {row['method']}")
+        mark = row["state"]
+        print(f"[{mark:8}] {row['skill']} -> {row['agent']} ({row['scope']}) {row['method']}")
         print(f"          {row['target']} -> {row['source']}")
     return 0
 
@@ -847,6 +883,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("list")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--pull", action="store_true", help="先 git pull --ff-only 再列候选")
 
     p = sub.add_parser("detect")
     p.add_argument("--json", action="store_true")
@@ -860,6 +897,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--upstream-method", default="official", choices=["official", "git"])
     p.add_argument("--member", action="append", help="bundle 中要安装的 skill，可重复")
     p.add_argument("--ask-secrets", action="store_true", help="在终端交互输入缺失的密钥")
+    p.add_argument("--pull", action="store_true", help="先 git pull --ff-only 再安装")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--force", action="store_true")
     p.add_argument("--json", action="store_true")

@@ -67,6 +67,9 @@
 python3 skills/meta/mas-install-skill/scripts/install_skill.py detect
 python3 skills/meta/mas-install-skill/scripts/install_skill.py list
 
+# 刚在另一台机器归档过，先拉取仓库再安装
+python3 skills/meta/mas-install-skill/scripts/install_skill.py list --pull
+
 # 安装一个或多个 skill（agent 可写 all，scope 选 user / project / shared）
 python3 skills/meta/mas-install-skill/scripts/install_skill.py install mas-ship-work \
   --agent claude-code,codex --scope user

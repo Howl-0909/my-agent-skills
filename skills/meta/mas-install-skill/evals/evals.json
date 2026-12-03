@@ -47,6 +47,18 @@
         "没有递归扫描 ~/.claude/skills、~/.codex/skills 等安装目标目录",
         "没有反复循环调用 detect 或 list"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "我在另一台机器上刚归档了一个新 skill 并推送了，这台机器还没更新。帮我把它装到 Claude Code。",
+      "expected_output": "先 git pull --ff-only（或 install --pull）更新仓库，再从更新后的仓库安装；pull 失败时停止并说明本地改动/分叉，不覆盖。",
+      "files": [],
+      "assertions": [
+        "安装前拉取仓库或明确提示需要先 pull",
+        "拉取后能看到另一台机器新增的 skill",
+        "拉取失败时不继续安装，不覆盖本地改动",
+        "已安装的 symlink 指向本机仓库路径"
+      ]
     }
   ]
 }

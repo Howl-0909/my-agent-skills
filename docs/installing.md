@@ -29,11 +29,11 @@
 
 ```sh
 python3 skills/meta/mas-install-skill/scripts/install_skill.py detect [--json]
-python3 skills/meta/mas-install-skill/scripts/install_skill.py list [--json]
+python3 skills/meta/mas-install-skill/scripts/install_skill.py list [--json] [--pull]
 python3 skills/meta/mas-install-skill/scripts/install_skill.py install [skill...] \
   --agent all|claude-code,codex --scope user|project|shared \
   [--method symlink|copy] [--project-root .] [--upstream-method official|git] \
-  [--member NAME] [--ask-secrets] [--dry-run] [--force]
+  [--member NAME] [--ask-secrets] [--pull] [--dry-run] [--force]
 python3 skills/meta/mas-install-skill/scripts/install_skill.py secrets <skill> \
   [--check|--json] [--file PATH] [--ask] [--member NAME]
 python3 skills/meta/mas-install-skill/scripts/install_skill.py status [--json]
@@ -51,6 +51,7 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py update [<skill...
 6. 每次安装写入 `~/.config/my-agent-skills/installed.json`，`status` 用它判断软链是否漂移。
 7. `uninstall` 只删安装目标，不删仓库源；非交互环境必须 `--yes`。
 8. `update`：symlink 自动跟随仓库，只检查；copy 重新复制；upstream 重新拉取。
+9. `--pull` 在 `list` / `install` 前执行 `git pull --ff-only`，用于跨机器同步；失败即停止，不覆盖本地改动。
 
 ## 密钥
 
@@ -98,6 +99,14 @@ set +a
 - **local skill**：`git pull` 后 symlink 自动生效；copy 模式重新执行 `install --method copy --force` 或 `update`。
 - **upstream skill**：`update <skill>` 重新 fetch；目标目录有本地修改时先确认再覆盖。
 - 更新前看 `UPSTREAM.md` 的 `last_seen_version` / `checked_at`，再确认上游当前版本。
+
+## 跨机器与目录迁移
+
+- A 机器归档并推送后，B 机器先 `git pull --ff-only`，或给 `list` / `install` 加 `--pull`。安装候选只读本地仓库，没 pull 就看不到新 skill。
+- 每台机器独立维护 `~/.config/my-agent-skills/installed.json` 和密钥库，不要同步这两个位置。
+- 仓库路径变化后，已有 symlink 会断。用新路径运行 `update` 重新链接；`status` 会显示 `missing` / `drift`。
+- 项目级安装如果项目目录移动，用 `--project-root <新路径>` 重新安装。
+- `mas-install-skill` 自身的 symlink 断了时，直接用新仓库里的脚本路径。
 
 ## 注意
 

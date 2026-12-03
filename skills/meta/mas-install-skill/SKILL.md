@@ -140,6 +140,20 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py status
 
 最后提醒用户：部分 App（WorkBuddy、Codex 的插件/缓存）需要刷新或重启才能识别新 skill。
 
+## 跨机器与目录迁移
+
+- A 机器归档并推送后，B 机器先更新仓库再安装：`git -C <repo> pull --ff-only`，或给 `list` / `install` 加 `--pull`。安装候选只来自本地仓库，没 pull 就看不到新 skill。
+- 两台机器各自维护 `~/.config/my-agent-skills/installed.json` 和密钥库，不要同步这两个位置。
+- 仓库路径变化（换机器、移动 clone 目录）后，已安装的 symlink 会断。用新路径运行：
+
+  ```sh
+  python3 <new-repo>/skills/meta/mas-install-skill/scripts/install_skill.py update
+  ```
+
+  `update` 会按安装记录重新链接 local skill，并重新拉取 upstream；`status` 会显示 `missing` / `drift`。
+- 项目级安装如果项目目录移动，用 `--project-root <new-path>` 重新安装。
+- 如果 `mas-install-skill` 自身的 symlink 也断了，直接使用新仓库里的脚本路径，不要依赖旧链接。
+
 ## 命令示例
 
 ```sh
@@ -159,6 +173,13 @@ python3 skills/meta/mas-install-skill/scripts/install_skill.py install mattpococ
 
 # 检查密钥
 python3 skills/meta/mas-install-skill/scripts/install_skill.py secrets mas-zentao-sync --check
+
+# 跨机器：先拉仓库再安装
+python3 skills/meta/mas-install-skill/scripts/install_skill.py install mas-idea-to-issues \
+  --pull --agent all --scope user
+
+# 仓库路径变化后，按安装记录重新链接
+python3 skills/meta/mas-install-skill/scripts/install_skill.py update
 
 # 卸载
 python3 skills/meta/mas-install-skill/scripts/install_skill.py uninstall mas-ship-work --agent codex --yes
