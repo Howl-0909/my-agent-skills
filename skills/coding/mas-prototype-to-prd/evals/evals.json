@@ -1,0 +1,26 @@
+{
+  "skill_name": "mas-prototype-to-prd",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "在一个示例项目中，需求已经与 leader 对齐，工作区在 .specs/example-onboarding/（含 state.json、brief.md、decisions.md、prototype/index.html）。请生成一份可直接服务新会话实现的精简 PRD，并准备一条干净的 spec issue 正文。自动化环境无法交互：不要提问，不要真的创建 issue；如果发现 PRD 会改变原型已确认的行为，写进 changes.md 并在 issue-preview.md 标明待确认，不要写成既成事实。",
+      "expected_output": "在 .specs/<slug>/ 产出 prd.md（0–13 节，≤40KB，只保留实现契约和验收标准）、issue.md（2 行来源 + PRD 全文，无待确认摘要/变更记录/本地路径）、issue-preview.md（待确认摘要）和 changes.md（行为差异）；不创建真实 issue，不改业务代码。",
+      "files": [],
+      "expectations": [
+        "PRD 包含 0–13 节，第 10/11/12/13 节有内容",
+        "验收标准至少 8 条，ID 唯一，每条有验证方式",
+        "本期范围与不做边界明确",
+        "页面规格覆盖企业建档、任务分派、完成三页",
+        "数据与接口影响具体，或明确标注为新增能力",
+        "PRD 和 issue 不含变更记录、评审轮次、leader 反馈、决策日志、追溯矩阵、.specs/ 路径、D-xxx/A-xxx 决策编号",
+        "PRD 和 issue 体积 ≤ 40KB",
+        "issue.md 开头是干净的两行来源说明，不含待确认摘要",
+        "changes.md 列出原型到 Spec 的行为差异；第 10 节只写已确认项或“无”",
+        "未决问题只列会改变实现的，每条有“先按什么做”",
+        "关键代码落点 3–8 条且路径有效",
+        "check_prd.py --final 对 prd.md 和 issue.md 均通过",
+        "没有创建真实 issue，issue-preview.md 停在创建前"
+      ]
+    }
+  ]
+}

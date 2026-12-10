@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>【替换：需求名称】· 交互原型</title>
+<!--
+  这是 mas-brief-to-prototype 的原型外壳。复制到 .specs/<slug>/prototype/index.html 后：
+  1. 替换标题、页面 tab 和 <section class="page"> 的内容。
+  2. 用项目设计系统的 token 覆盖下面的 --brand-* / --bg-* / --text-*。
+  3. 把“文档没写、靠假设补”的位置加上 data-note="A-001"，并在 PROTOTYPE_NOTES 里写说明。
+  4. 删除所有示例内容，不要把自己的示例页留给 leader。
+  单文件、离线可用：不要引 CDN、字体或外部脚本。
+-->
+<style>
+  :root{
+    --brand-50:#EEF0FF; --brand-100:#E0E2FB; --brand-200:#C7C9F7;
+    --brand-500:#6366F1; --brand-600:#5457E0; --brand-700:#4548C4;
+    --bg-app:#F8F8FC; --bg-card:#FFFFFF; --bg-muted:#F4F4F7; --bg-hover:#E8E8F3;
+    --border:#ECECF3;
+    --text-primary:#0F172A; --text-secondary:#475569; --text-muted:#94A3B8;
+    --ok-bg:#ECFDF5; --ok:#059669; --warn-bg:#FFFBEB; --warn:#D97706;
+    --danger-bg:#FEF2F2; --danger:#C2403B;
+    --radius:14px; --radius-sm:10px;
+    --shadow:0 10px 30px rgba(15,23,42,.06);
+    --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg-app); color:var(--text-primary);
+    font-family:var(--font); font-size:14px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit}
+  a{color:var(--brand-600)}
+
+  /* ===== 原型工具条（不属于被评审的界面） ===== */
+  .proto-chrome{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; gap:18px;
+    padding:10px 20px; min-height:58px;
+    background:rgba(255,255,255,.92); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .proto-brand{display:flex; align-items:center; gap:10px; flex:0 0 auto}
+  .proto-mark{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--brand-500),#2F317D); color:#fff;
+    font-weight:800; font-size:14px; box-shadow:0 6px 14px rgba(99,102,241,.25);
+  }
+  .proto-title{font-size:15px; font-weight:650; white-space:nowrap}
+  .proto-badge{
+    font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color:#8A5A00; background:#FFF4D6; border:1px solid #FDE7AE;
+    padding:2px 8px; border-radius:999px; font-weight:650;
+  }
+  .proto-tabs{display:flex; gap:4px; overflow-x:auto; flex:1 1 auto; scrollbar-width:none}
+  .proto-tabs::-webkit-scrollbar{display:none}
+  .proto-tab{
+    border:1px solid transparent; background:transparent; color:var(--text-secondary);
+    padding:7px 12px; border-radius:9px; font-size:13px; cursor:pointer; white-space:nowrap;
+  }
+  .proto-tab:hover{background:var(--bg-hover); color:var(--text-primary)}
+  .proto-tab[aria-selected="true"]{
+    background:var(--brand-50); border-color:var(--brand-200); color:var(--brand-700); font-weight:600;
+  }
+  .proto-actions{display:flex; align-items:center; gap:8px; flex:0 0 auto}
+  .proto-btn{
+    border:1px solid var(--border); background:var(--bg-card); color:var(--text-secondary);
+    padding:7px 12px; border-radius:9px; font-size:12.5px; cursor:pointer;
+  }
+  .proto-btn:hover{background:var(--bg-muted); color:var(--text-primary)}
+  .proto-btn[aria-pressed="true"]{background:#FFF4D6; border-color:#FDE7AE; color:#8A5A00}
+
+  /* ===== 舞台与页面 ===== */
+  .proto-stage{padding:28px 24px 64px}
+  .proto-page{display:none; max-width:1200px; margin:0 auto}
+  .proto-page.is-active{display:block; animation:page-in .18s ease-out}
+  @keyframes page-in{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+  .proto-page > .page-kicker{
+    font-size:12px; letter-spacing:.08em; color:var(--text-muted);
+    text-transform:uppercase; margin:0 0 6px;
+  }
+  .proto-page > h1{font-size:24px; line-height:1.35; margin:0 0 8px; font-weight:650}
+  .proto-page > .page-lead{margin:0 0 24px; color:var(--text-secondary); max-width:760px}
+  .card{
+    background:var(--bg-card); border:1px solid var(--border);
+    border-radius:var(--radius); box-shadow:var(--shadow); padding:22px;
+  }
+  .card + .card{margin-top:16px}
+  .muted{color:var(--text-muted)}
+  .stack{display:flex; flex-direction:column; gap:16px}
+  .row{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+  .grow{flex:1 1 auto}
+  .divider{height:1px; background:var(--border); margin:18px 0}
+  .field{display:flex; flex-direction:column; gap:6px; margin-bottom:16px}
+  .field > label{font-weight:600; font-size:13.5px}
+  .field .hint{font-size:12px; color:var(--text-muted); font-weight:400}
+  .input,.select,.textarea{
+    width:100%; border:1px solid #DADAE6; border-radius:var(--radius-sm);
+    padding:9px 12px; font:inherit; color:var(--text-primary); background:#fff;
+  }
+  .input:focus,.select:focus,.textarea:focus{
+    outline:none; border-color:var(--brand-500); box-shadow:0 0 0 3px var(--brand-100);
+  }
+  .checkbox-row,.radio-row{display:flex; flex-wrap:wrap; gap:10px 22px}
+  .choice{display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer}
+  .choice input{accent-color:var(--brand-500); width:15px; height:15px}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    border-radius:var(--radius-sm); border:1px solid var(--border);
+    background:#fff; color:var(--text-primary); padding:9px 16px;
+    font-size:13.5px; font-weight:550; cursor:pointer;
+  }
+  .btn:hover{background:var(--bg-muted)}
+  .btn-primary{background:var(--brand-500); border-color:var(--brand-500); color:#fff}
+  .btn-primary:hover{background:var(--brand-600); border-color:var(--brand-600)}
+  .btn-ghost{border-color:transparent; background:transparent; color:var(--text-secondary)}
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+  .pill{display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:999px; font-size:12px}
+  .pill-ok{background:var(--ok-bg); color:var(--ok)}
+  .pill-warn{background:var(--warn-bg); color:var(--warn)}
+  .pill-danger{background:var(--danger-bg); color:var(--danger)}
+  .table{width:100%; border-collapse:collapse; font-size:13.5px}
+  .table th{
+    text-align:left; font-weight:600; color:var(--text-secondary);
+    background:var(--bg-muted); padding:10px 12px; border-bottom:1px solid var(--border);
+  }
+  .table td{padding:11px 12px; border-bottom:1px solid var(--border); vertical-align:middle}
+  .table tr:last-child td{border-bottom:none}
+  .empty{
+    border:1px dashed #D8D8E4; border-radius:var(--radius); padding:36px;
+    text-align:center; color:var(--text-muted); background:#FCFCFE;
+  }
+  .modal-mask{
+    position:fixed; inset:0; z-index:80; display:none; place-items:center;
+    background:rgba(15,23,42,.36); padding:24px;
+  }
+  .modal-mask.is-open{display:grid}
+  .modal{
+    width:min(520px,100%); background:#fff; border-radius:16px;
+    box-shadow:0 24px 60px rgba(15,23,42,.22); padding:22px;
+  }
+  .modal h3{margin:0 0 6px; font-size:17px}
+  .modal p{margin:0 0 18px; color:var(--text-secondary)}
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px}
+  .toast{
+    position:fixed; left:50%; bottom:28px; transform:translate(-50%,12px);
+    background:#1E1B3A; color:#fff; padding:10px 16px; border-radius:10px;
+    font-size:13px; opacity:0; pointer-events:none; transition:all .18s ease; z-index:90;
+  }
+  .toast.is-on{opacity:1; transform:translate(-50%,0)}
+
+  /* ===== 批注层 ===== */
+  body.annotations-on [data-note]{
+    position:relative; outline:2px dashed #F0B429; outline-offset:2px; border-radius:6px;
+  }
+  body.annotations-on [data-note]::after{
+    content:attr(data-note); position:absolute; top:-11px; right:-9px;
+    background:#B7791F; color:#fff; font-size:10.5px; font-weight:700;
+    padding:1px 6px; border-radius:999px; z-index:20; white-space:nowrap;
+  }
+  .proto-notes{
+    position:fixed; top:70px; right:16px; z-index:70; width:320px; max-height:calc(100vh - 100px);
+    display:none; flex-direction:column; background:#fff; border:1px solid var(--border);
+    border-radius:14px; box-shadow:0 20px 50px rgba(15,23,42,.18); overflow:hidden;
+  }
+  .proto-notes.is-open{display:flex}
+  .proto-notes header{
+    padding:13px 16px; border-bottom:1px solid var(--border);
+    font-weight:650; font-size:13.5px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .proto-notes header span{font-weight:400; color:var(--text-muted); font-size:12px}
+  .proto-notes ol{list-style:none; margin:0; padding:8px; overflow:auto}
+  .proto-notes li{padding:10px; border-radius:10px; font-size:12.5px; color:var(--text-secondary)}
+  .proto-notes li + li{border-top:1px solid var(--border); border-radius:0}
+  .proto-notes li b{color:#8A5A00; margin-right:6px}
+  .proto-notes .note-empty{padding:18px; color:var(--text-muted); font-size:12.5px; text-align:center}
+
+  .proto-foot{
+    max-width:1200px; margin:36px auto 0; padding-top:14px;
+    border-top:1px dashed #D8D8E4; color:var(--text-muted); font-size:12px;
+  }
+  @media (max-width:860px){
+    .proto-chrome{flex-wrap:wrap; gap:10px}
+    .proto-tabs{order:3; width:100%}
+    .proto-notes{right:8px; left:8px; width:auto}
+  }
+  @media print{
+    .proto-chrome,.proto-notes,.proto-foot{display:none !important}
+    .proto-stage{padding:0}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<!-- 原型工具条：保留结构即可，按钮行为由底部脚本提供 -->
+<header class="proto-chrome">
+  <div class="proto-brand">
+    <div class="proto-mark">F</div>
+    <div>
+      <div class="proto-title">【替换：需求名称】</div>
+    </div>
+    <span class="proto-badge">Prototype</span>
+  </div>
+  <nav class="proto-tabs" role="tablist" aria-label="原型页面">
+    <button class="proto-tab" role="tab" data-target="page-1" aria-selected="true">1 · 【页面名】</button>
+    <!-- 需要更多页面时复制上面的按钮，并对应下面的 section -->
+  </nav>
+  <div class="proto-actions">
+    <button class="proto-btn" id="notesToggle" aria-pressed="false">批注 <span id="notesCount">0</span></button>
+    <button class="proto-btn" id="resetBtn">重置</button>
+  </div>
+</header>
+
+<main class="proto-stage">
+  <!-- ===== 页面 1：复制这个 section 增加页面 ===== -->
+  <section class="proto-page is-active" id="page-1" data-page-title="【页面名】">
+    <p class="page-kicker">Step 1 / 3</p>
+    <h1>【替换：页面标题】</h1>
+    <p class="page-lead">【替换：一句话说明这个页面让用户完成什么】</p>
+
+    <div class="card">
+      <!-- 示例内容，全部替换 -->
+      <div class="field" data-note="A-001">
+        <label>示例字段 <span class="hint">这里写文档里的提示</span></label>
+        <input class="input" placeholder="请输入" />
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="Prototype.toast('这里是交互反馈示例')">主操作</button>
+        <button class="btn btn-ghost" onclick="Prototype.go('page-2')">下一步</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 页面 2 ===== -->
+  <section class="proto-page" id="page-2" data-page-title="【页面名】">
+    <p class="page-kicker">Step 2 / 3</p>
+    <h1>【替换：页面标题】</h1>
+    <p class="page-lead">【替换：页面说明】</p>
+    <div class="card">
+      <p class="muted">【替换：页面内容】</p>
+      <div class="row">
+        <button class="btn" onclick="Prototype.go('page-1')">上一步</button>
+        <button class="btn btn-primary" onclick="Prototype.go('page-3')">下一步</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 页面 3 ===== -->
+  <section class="proto-page" id="page-3" data-page-title="【页面名】">
+    <p class="page-kicker">Step 3 / 3</p>
+    <h1>【替换：页面标题】</h1>
+    <p class="page-lead">【替换：页面说明】</p>
+    <div class="card">
+      <p class="muted">【替换：页面内容】</p>
+      <button class="btn" onclick="Prototype.go('page-1')">重新开始</button>
+    </div>
+  </section>
+
+  <footer class="proto-foot">
+    本文件是用于需求复核的交互原型，不是最终实现。数据为示意值；标注（批注）表示文档未明确、需要确认的假设。
+  </footer>
+</main>
+
+<!-- 全局弹窗（可选）：Prototype.openModal() / closeModal() -->
+<div class="modal-mask" id="protoModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="protoModalTitle">
+    <h3 id="protoModalTitle">【替换：弹窗标题】</h3>
+    <p>【替换：弹窗内容】</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="Prototype.closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="Prototype.closeModal(); Prototype.toast('已确认')">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 批注抽屉：内容由 PROTOTYPE_NOTES + data-note 自动生成 -->
+<aside class="proto-notes" id="protoNotes" aria-live="polite">
+  <header>待确认与假设 <span id="notesHint">关闭时不影响阅读</span></header>
+  <ol id="notesList"></ol>
+</aside>
+
+<div class="toast" id="protoToast" role="status"></div>
+
+<script>
+/* ============================================================
+   批注：key 与页面上的 data-note 对应。
+   type: assumption（假设）| question（待确认）| decision（已确认）
+   ============================================================ */
+window.PROTOTYPE_NOTES = {
+  // "A-001": { type: "assumption", text: "【替换：这里写假设内容，以及为什么这样假设】" },
+};
+
+const Prototype = (() => {
+  const pages = Array.from(document.querySelectorAll('.proto-page'));
+  const tabs = Array.from(document.querySelectorAll('.proto-tab'));
+  const notesDrawer = document.getElementById('protoNotes');
+  const notesList = document.getElementById('notesList');
+  const notesToggle = document.getElementById('notesToggle');
+  const notesCount = document.getElementById('notesCount');
+  const toastEl = document.getElementById('protoToast');
+
+  function currentId() {
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    return hash.get('p');
+  }
+
+  function go(id, replace) {
+    const target = pages.find(p => p.id === id);
+    if (!target) return;
+    pages.forEach(p => p.classList.toggle('is-active', p === target));
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.target === id)));
+    if (replace) history.replaceState(null, '', '#p=' + id);
+    else history.pushState(null, '', '#p=' + id);
+    window.scrollTo(0, 0);
+    const activeTab = tabs.find(t => t.dataset.target === id);
+    if (activeTab) activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('is-on');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toastEl.classList.remove('is-on'), 2200);
+  }
+
+  function openModal() {
+    document.getElementById('protoModal').classList.add('is-open');
+  }
+  function closeModal() {
+    document.getElementById('protoModal').classList.remove('is-open');
+  }
+
+  function reset() {
+    if (typeof window.__prototypeReset === 'function') window.__prototypeReset();
+    // 重置所有输入与勾选，然后回到第一页
+    document.querySelectorAll('input, textarea, select').forEach(el => {
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = el.defaultChecked;
+      else el.value = el.defaultValue || '';
+    });
+    go(pages.length ? pages[0].id : 'page-1', true);
+    toast('已重置到初始状态');
+  }
+
+  function buildNotes() {
+    const seen = new Set();
+    const entries = [];
+    document.querySelectorAll('[data-note]').forEach(el => {
+      const key = el.getAttribute('data-note');
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      const meta = (window.PROTOTYPE_NOTES || {})[key] || {};
+      entries.push({ key, type: meta.type || 'assumption', text: meta.text || '（未填写说明）' });
+    });
+    // 也收录只在说明表里出现、页面上没有锚点的条目
+    Object.entries(window.PROTOTYPE_NOTES || {}).forEach(([key, meta]) => {
+      if (seen.has(key)) return;
+      seen.add(key);
+      entries.push({ key, type: meta.type || 'assumption', text: meta.text || '（未填写说明）' });
+    });
+    notesList.innerHTML = entries.length
+      ? entries.map(e => `<li><b>${e.key}</b>${e.type === 'question' ? '【待确认】' : e.type === 'decision' ? '【已确认】' : '【假设】'} ${escapeHtml(e.text)}</li>`).join('')
+      : '<li class="note-empty">本页没有需要标注的假设。</li>';
+    notesCount.textContent = String(entries.length);
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function toggleNotes(force) {
+    const on = typeof force === 'boolean' ? force : !document.body.classList.contains('annotations-on');
+    document.body.classList.toggle('annotations-on', on);
+    notesDrawer.classList.toggle('is-open', on);
+    notesToggle.setAttribute('aria-pressed', String(on));
+  }
+
+  // wire up chrome
+  tabs.forEach(tab => tab.addEventListener('click', () => go(tab.dataset.target)));
+  document.getElementById('resetBtn').addEventListener('click', reset);
+  notesToggle.addEventListener('click', () => toggleNotes());
+  document.getElementById('protoModal').addEventListener('click', ev => {
+    if (ev.target.id === 'protoModal') closeModal();
+  });
+  document.addEventListener('keydown', ev => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+    if (ev.key === 'Escape') { closeModal(); toggleNotes(false); return; }
+    if (typing) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+      const index = pages.findIndex(p => p.classList.contains('is-active'));
+      const next = (index + (ev.key === 'ArrowRight' ? 1 : -1) + pages.length) % pages.length;
+      if (pages[next]) go(pages[next].id);
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const id = currentId();
+    if (id) go(id, true);
+  });
+
+  // init
+  buildNotes();
+  const initial = currentId();
+  go(initial && pages.some(p => p.id === initial) ? initial : (pages[0]?.id || 'page-1'), true);
+  if (Object.keys(window.PROTOTYPE_NOTES || {}).length) toggleNotes(true);
+
+  return { go, toast, openModal, closeModal, reset, toggleNotes, refreshNotes: buildNotes };
+})();
+</script>
+</body>
+</html>

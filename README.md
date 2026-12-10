@@ -45,7 +45,9 @@
 | archify | coding | upstream | [tt-a1i/archify](https://github.com/tt-a1i/archify) | 从上游安装 |
 | ego-browser | coding | upstream | [citrolabs/ego-lite](https://github.com/citrolabs/ego-lite) | 从上游安装 |
 | mattpocock-skills | coding | upstream bundle | [mattpocock/skills](https://github.com/mattpocock/skills) | 从上游安装 |
+| mas-brief-to-prototype | coding | local | 本仓库 | 可用 |
 | mas-idea-to-issues | coding | local | 本仓库 | 可用 |
+| mas-prototype-to-prd | coding | local | 本仓库 | 可用 |
 | mas-ship-work | coding | local | 本仓库 | 可用 |
 | mas-winc-run-setup | coding | local | 本仓库 | 可用 |
 | mas-zentao-task-sync | coding | local | 本仓库 | 可用 |
