@@ -58,6 +58,12 @@
 
 ## 快速开始
 
+### 端侧需求：原型 → PRD → 实现
+
+1. **`mas-brief-to-prototype`**：把 leader 的 Excel/Word 概要需求转成可交互的单文件 HTML 原型。先读原始文档和代码现状、集中提问对齐；产物在 `.specs/<slug>/`，每轮修改前留快照，支持回退和源文件漂移检测。
+2. **`mas-prototype-to-prd`**：leader 确认原型后，生成一份精简、可直接执行的 PRD 和一条干净的 spec issue。brief、决策日志、评审轮次、追溯矩阵留在本地；issue 只保留实现契约、验收标准和已确认的行为差异。
+3. **新会话实现**：直接读 spec issue；需要拆票时用 `to-tickets`，不需要再跑 `to-spec`，避免重复建单。
+
 ### 浏览可用 skill
 
 - 本地归档：`skills/<领域>/<skill>/SKILL.md`
