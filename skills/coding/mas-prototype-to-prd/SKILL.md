@@ -6,7 +6,7 @@ metadata:
   domain: coding
   requires: [git, glab 或 gh]
   targets: [claude-code, codex, opencode, commandcode, workbuddy]
-  version: 0.2.0
+  version: 0.3.0
 ---
 
 # 原型定稿到可执行 PRD/Spec
@@ -24,6 +24,22 @@ metadata:
 3. **不掩盖未决问题，也不重复已解决的事。** 未决问题只留会改变实现的，每个写“先按什么做”；已确认的决策直接写进行为规格。
 4. **PRD 不能悄悄改变已确认原型的行为。** 任何行为差量先列出来让用户确认，再写进第 10 节；不要埋在第 11 节或决策日志里。
 
+## 执行边界（硬性）
+
+- **在当前工作目录执行**：不创建、不进入 git worktree，不执行 `git worktree add`，不调用 `EnterWorktree`/`ExitWorktree`，不给 `Agent`/`Workflow` 传 `isolation: "worktree"`。PRD、issue、changes 都是本地文本，不需要隔离。
+- **复用同一个工作区**：只读写当前项目的 `.specs/<slug>/`，从原型阶段沿用；不新建 slug 目录、不复制到 `.claude/worktrees/` 或临时目录。用户只给了原型文件时，才按“最小上下文”在同一个 `.specs/<slug>/` 下补齐。
+- **默认不启动 subagent**：汇总事实、提取约束、写 PRD、写 issue 都由主会话完成；需要只读检索时最多 1 个只读 agent，无隔离，返回 `path:line`，由主会话落盘。同一阶段最多 1 个 agent，不并发重复劳动。
+- **开始和结束各检查一次**：
+
+  ```bash
+  git worktree list
+  git branch --list 'worktree-agent-*'
+  ```
+
+  出现本次运行产生的 `.claude/worktrees/agent-*` 或临时分支时，先报告；确认是本次残留后清理 worktree 和分支，不要动用户其他 workspace。
+
+确实需要隔离的子任务（例如在另一分支试跑实现验证）必须在该子任务结束时移除 worktree、删除临时分支，并在 `decisions.md` 写明原因；本 skill 默认不需要。
+
 ## 交付物分层
 
 ```text
@@ -32,7 +48,7 @@ metadata:
   decisions.md        # 本地：D/A/Q 全量记录、评审轮次，过程材料
   prototype/          # 本地：原型与 history
   changes.md          # 本地：原型 → Spec 的行为差异与确认状态
-  prd.md              # 最终：精简 PRD/Spec（≤30KB）
+  prd.md              # 最终：精简 PRD/Spec（≤40KB，硬上限 48KB）
   issue.md            # 最终：干净的 issue 正文（= 2 行来源 + PRD 全文）
   issue-preview.md    # 本地：建单前给用户看的待确认摘要，不发布
   trace.md            # 可选：本地全量追溯矩阵，不发布
@@ -56,6 +72,7 @@ metadata:
 
 - `state.json.status` 不是 `aligned`：列出未决问题和假设，问用户是继续等 leader 确认，还是按“条件 PRD”推进。条件 PRD 允许生成，但状态标“条件定稿”，第 11 节不能为空。
 - 用户只给了一个原型文件、没有工作区：先补齐最小上下文（原始需求、决策）。可以直接读原型和用户口述，但在第 13 节标出来源；不要假装有过完整对齐。
+- 所有输出写回同一个 `.specs/<slug>/`：不要为 PRD 阶段另建目录，也不要复制到 worktree；`prd.md`、`issue.md`、`changes.md` 与原型阶段的文件并列。
 - 已有 issue 或已有 spec：先搜索并读一下，避免重复建单。
 - 用户想用 `to-spec` 发布：本 skill 只产出 `prd.md`，停在建单前；**不要两边都建 issue**。`to-spec` 的输入是当前会话，不是这份 PRD；如果要接，让用户在同一个会话里手动调用。
 
@@ -65,9 +82,10 @@ metadata:
 
 先确认这份 PRD 不是基于过期材料：
 
-1. 对 `state.json.source_files` 重新算 sha256/mtime，和记录值比较。
-2. 对 `prototype/index.html` 重新算 sha256，和 `prototype_hash` 比较。
-3. 任一不一致：明确告诉用户“PRD 将基于修改过的源文件/原型”，问是先重新生成 `brief.md`/原型，还是记录差异后继续。不要静默继续。
+1. **确认执行位置**：`pwd` 应为项目根，所有输入输出都在 `<cwd>/.specs/<slug>/`。跑一次 `git worktree list` 和 `git branch --list 'worktree-agent-*'`；发现本次产生的 worktree/分支先按执行边界清理，不要在任何副本里写 PRD。
+2. 对 `state.json.source_files` 重新算 sha256/mtime，和记录值比较。
+3. 对 `prototype/index.html` 重新算 sha256，和 `prototype_hash` 比较。
+4. 任一不一致：明确告诉用户“PRD 将基于修改过的源文件/原型”，问是先重新生成 `brief.md`/原型，还是记录差异后继续。不要静默继续。
 
 计算指纹：
 
@@ -239,6 +257,8 @@ python3 <skill-dir>/scripts/check_prd.py .specs/<slug>/issue.md --root . --final
 - [ ] 关键落点 ≤ 8 条，路径/符号真实存在
 - [ ] 标签都存在于仓库
 - [ ] `state.json` 已回填 issue 信息
+- [ ] 所有产物都在当前工作目录的 `.specs/<slug>/`，没有 worktree 副本或另建目录
+- [ ] 没有本次产生的 `.claude/worktrees/agent-*`，`worktree-agent-*` 分支为空
 - [ ] 没有创建多余 issue；拆分是另一个动作
 
 ## 和 matt `to-spec` / `implement` 的关系
@@ -258,4 +278,5 @@ python3 <skill-dir>/scripts/check_prd.py .specs/<slug>/issue.md --root . --final
 
 - **Claude Code**：用 `AskUserQuestion` 集中确认；`TodoWrite` 跟踪阶段。
 - **Codex / 其他 CLI**：用带编号选项的普通消息提问，流程不变。
-- 所有临时文件放 `${TMPDIR:-/tmp}`，最终产物放 `.specs/<slug>/`。
+- **不使用 worktree 隔离**：主会话直接读写 `.specs/<slug>/`；需要检索时代码库最多 1 个只读 subagent，产物由主会话落盘。
+- 临时中间文件可放 `${TMPDIR:-/tmp}`；最终产物只能放当前工作目录的 `.specs/<slug>/`，不要写到 worktree 或仓库副本。

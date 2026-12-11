@@ -16,7 +16,8 @@
         "页2 含三类任务、邀请 vs 指派、默认角色和短信内容",
         "页3 是完成页并提供进入示例产品 的入口",
         "假设用 data-note 标记，批注层可读",
-        "没有修改 .specs/ 与 .gitignore 之外的仓库文件"
+        "没有修改 .specs/ 与 .gitignore 之外的仓库文件",
+        "产物写在此次运行目录的 .specs/<slug>/ 下，没有创建 .claude/worktrees/agent-* 或 worktree-agent-* 分支"
       ]
     },
     {
@@ -48,7 +49,8 @@
         "原型包含只读的企业信息卡片和“手动修改”入口",
         "原型包含“进入工作台”和“查看已分派任务”",
         "原有页面和 A-xxx 假设没有被删除或重写",
-        "没有修改 .specs/ 与 .gitignore 之外的仓库文件"
+        "没有修改 .specs/ 与 .gitignore 之外的仓库文件",
+        "修改写在当前工作目录已有的 .specs/example-onboarding/ 中，没有创建 worktree、新目录或散落副本"
       ]
     }
   ]

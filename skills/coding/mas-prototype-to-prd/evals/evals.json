@@ -19,7 +19,8 @@
         "未决问题只列会改变实现的，每条有“先按什么做”",
         "关键代码落点 3–8 条且路径有效",
         "check_prd.py --final 对 prd.md 和 issue.md 均通过",
-        "没有创建真实 issue，issue-preview.md 停在创建前"
+        "没有创建真实 issue，issue-preview.md 停在创建前",
+        "所有交付物写回同一个 .specs/example-onboarding/，没有创建 worktree、新工作区或 worktree-agent-* 分支"
       ]
     }
   ]
